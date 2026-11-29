@@ -586,7 +586,8 @@ adapters, get a reminder to ask their Ship to connect it, which sends its setup 
 do not enter a Process. When the operator sets the adapter's `GSV_SIGNUP_URL`,
 the reminder first offers that signup page, tagged with `utm_source` set to the
 adapter. Signup carries the tag to the new Ship's setup link as `messenger`, and
-its first-run screen opens that messenger's link flow once. The first message that requested the code is not replayed as agent
+its first-run screen offers only the way back to that messenger, with the other
+choices behind **Other options**. The first message that requested the code is not replayed as agent
 input. These platform replies (the reminder, link and move answers, unsupported
 message types) come in English, Spanish or Portuguese from what the messenger
 reports about the sender, since a sender without a Ship has no language

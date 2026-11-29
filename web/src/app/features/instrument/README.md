@@ -75,6 +75,9 @@ messages sent to it. A right-aligned secondary button skips to the chat at once;
 an Open chat button takes its place. Finishing writes the
 per-user `ui/welcome_card_seen` flag, which only this screen reads, so the screen follows the account across web and Desktop
 and never shows again.
+Someone who signed up from a messenger gets one card instead: the Ship's address, a "Continue to" button that opens the
+messenger with the link's message, and "Other options" for the full screen. The signup's hint stays in the tab until they
+finish or ask for the other options, so a page the phone reloads behind the messenger is the same card.
 It never applies during activation or for the administrator. If the flag cannot be loaded, a
 small notice over the chat offers Retry; a failed save keeps the screen with an error.
 

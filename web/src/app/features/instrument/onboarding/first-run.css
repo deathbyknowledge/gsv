@@ -23,6 +23,17 @@
 .first-run .gsv-btn { min-height: 44px; }
 .first-run-continue { display: flex; justify-content: flex-end; margin-top: 2.5rem; }
 .first-run-continue .gsv-btn { text-transform: uppercase; }
+/* Someone who came from a messenger gets one card with the way back to it. */
+.first-run.is-direct { display: grid; place-items: center; padding: 24px 16px; }
+.first-run-direct { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 24px; width: min(24rem, 100%); padding: 40px 28px 20px; font-family: var(--gsv-font-prose); text-align: center; }
+.first-run-direct > svg { color: var(--accent); }
+.first-run-direct > h1 { margin: 0; color: var(--text-hi); font-size: 24px; font-weight: 500; line-height: 1.3; }
+.first-run-direct > .first-run-lead { margin-top: -18px; overflow-wrap: anywhere; }
+.first-run-direct > .messenger-steps { align-self: stretch; gap: 14px; }
+.first-run-direct .gsv-cf-note { margin: 0; }
+.first-run-direct .gsv-btn-primary { text-transform: uppercase; }
+.first-run-direct .messenger-who { justify-content: center; }
+.first-run-direct .messenger-actions { flex-direction: column; align-items: stretch; }
 /* Only a failure to load the first-run state is visible over the chat: a small notice with a retry. */
 .first-run-notice {
   position: absolute;
