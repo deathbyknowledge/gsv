@@ -1624,6 +1624,11 @@ export const ptBR = {
   "onboarding.surface.helloStep": "O Ship diz oi no {platform}",
   "onboarding.surface.trouble": "Problemas para conectar?",
   "onboarding.surface.notYou": "Não é você?",
+  "onboarding.surface.ready": "Seu Ship está pronto",
+  "onboarding.surface.continueTo": "Continuar para o {name}",
+  "onboarding.surface.pressSend": "Toque em Enviar lá e o Ship dirá oi.",
+  "onboarding.surface.pressStart": "Toque em Começar lá e o Ship dirá oi.",
+  "onboarding.surface.otherOptions": "Outras opções",
 
   // Shell: feedback
   "shell.feedback.trigger": "comentários",

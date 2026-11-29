@@ -29,11 +29,11 @@ const managedAdapter = (adapter: string, overrides: Partial<ConsoleAdapter> = {}
 const whatsAppLink: ConsoleIdentityLink = { adapter: "whatsapp", accountId: "managed-whatsapp", actorId: "31612345678", uid: 1000, createdAt: 1, linkedByUid: 1000 };
 
 function Harness() { tree = FirstRunScreen({ ownerUid: 1000, completing: false, completeError, onComplete }); return null; }
-async function mount() {
+async function mount(title = "Where do you want to message Ship?") {
   root = createTestRoot("first-run screen");
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   await root.render(<GatewayProvider><QueryClientProvider client={cache}><Harness /></QueryClientProvider></GatewayProvider>);
-  await vi.waitFor(() => expect(collectText(tree)).toContain("Where do you want to message Ship?"));
+  await vi.waitFor(() => expect(collectText(tree)).toContain(title));
 }
 const cards = () => collectNodes(tree).filter((node) => node.type === MessengerCard).map((node) => node.props.name);
 const card = (name: string) => collectNodes(tree).find((node) => node.type === MessengerCard && node.props.name === name);
@@ -117,37 +117,62 @@ describe("first-run screen", () => {
     expect(onComplete).toHaveBeenCalledOnce();
   });
 
-  it("opens the card of the messenger a signup came from, once", async () => {
+  it("offers only the way back to the messenger a signup came from", async () => {
     const arrival = arriveFrom("telegram");
-    await mount();
-    await vi.waitFor(() => expect(pairings().map((node) => node.props.adapter)).toEqual(["telegram"]));
-    expect(card("Telegram")?.props.expanded).toBe(true);
-    expect(arrival.size).toBe(0);
-    // Closing it leaves the choice to the person; a later load of the links does not open it again.
-    await toggle("Telegram");
-    expect(pairings()).toEqual([]);
-    await toggle("WhatsApp");
+    await mount("Your Ship is ready");
+    await vi.waitFor(() => expect(pairings()[0]?.props).toMatchObject({ adapter: "telegram", direct: true, linked: false, disabled: false }));
+    expect(cards()).toEqual([]);
+    expect(skip()).toBeUndefined();
+    expect(collectText(tree)).toContain("jessica.ship.space");
+    // A page the phone reloads while the person is in the messenger comes back to this one.
+    expect(arrival.size).toBe(1);
     request.mockClear();
     await act(async () => { pairings()[0]!.props.onRefreshLinks!(); });
-    await vi.waitFor(() => expect(request).toHaveBeenCalledWith("sys.link.list", {}));
-    expect(pairings().map((node) => node.props.adapter)).toEqual(["whatsapp"]);
+    expect(request).toHaveBeenCalledWith("sys.link.list", {});
+    await act(async () => { pairings()[0]!.props.onFinish!(); });
+    expect(onComplete).toHaveBeenCalledOnce();
+    expect(arrival.size).toBe(0);
   });
 
-  it("opens nothing for a messenger that is already connected or that this deployment does not offer", async () => {
-    links = [whatsAppLink];
-    const connectedHint = arriveFrom("whatsapp");
-    await mount();
-    await vi.waitFor(() => expect(connectedHint.size).toBe(0));
-    expect(collectNodes(card("WhatsApp")!.props.status).find((node) => node.type === Tag)?.props.label).toBe("Connected");
+  it("shows every choice once they ask for the other options", async () => {
+    const arrival = arriveFrom("whatsapp");
+    await mount("Your Ship is ready");
+    await vi.waitFor(() => expect(button("Other options")?.props.disabled).toBe(false));
+    await click(button("Other options"));
+    expect(cards()).toEqual(["WhatsApp", "Telegram"]);
     expect(pairings()).toEqual([]);
-    await root.unmount();
+    expect(skip()).toBeDefined();
+    expect(arrival.size).toBe(0);
+  });
 
+  it("waits for the links before making one, and keeps the other options until a connection is finished", async () => {
+    let load: () => void = () => {};
+    const loaded = new Promise<void>((resolve) => { load = resolve; });
+    const base = request.getMockImplementation()!;
+    request.mockImplementation(async (call, args) => {
+      if (call === "sys.link.list") await loaded;
+      return base(call, args);
+    });
+    links = [whatsAppLink];
+    arriveFrom("whatsapp");
+    await mount("Your Ship is ready");
+    expect(pairings()[0]?.props.disabled).toBe(true);
+    load();
+    await vi.waitFor(() => expect(pairings()[0]?.props).toMatchObject({ linked: true, disabled: false }));
+    expect(button("Other options")).toBeDefined();
+
+    links = [{ ...whatsAppLink, linkedAt: 2 }];
+    await act(async () => { pairings()[0]!.props.onRefreshLinks!(); });
+    await vi.waitFor(() => expect(button("Other options")).toBeUndefined());
+  });
+
+  it("shows every choice when this deployment does not offer the messenger a signup came from", async () => {
     adapters = [managedAdapter("whatsapp")];
-    const unavailable = arriveFrom("telegram");
-    await mount();
-    await vi.waitFor(() => expect(unavailable.size).toBe(0));
-    expect(cards()).toEqual(["WhatsApp"]);
+    arriveFrom("telegram");
+    await mount("Your Ship is ready");
+    await vi.waitFor(() => expect(cards()).toEqual(["WhatsApp"]));
     expect(pairings()).toEqual([]);
+    expect(skip()).toBeDefined();
   });
 
   it("opens the chat instead of skipping when no messenger can be paired", async () => {

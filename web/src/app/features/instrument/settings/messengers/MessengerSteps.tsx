@@ -25,6 +25,8 @@ type Props = {
   /** The person already linked this messenger, so the panel only offers the way back to it. */
   linked: boolean;
   disabled: boolean;
+  /** The person came from this messenger, so only the way back to it shows, without the steps. */
+  direct?: boolean;
   /** The owner's messenger links, where the connection this card's link makes appears. */
   links?: readonly ConsoleIdentityLink[];
   onRefreshLinks: () => void;
@@ -38,9 +40,9 @@ type Props = {
  * message the card's single-use link fills in and send it, then Ship says hello there. The step to
  * do now holds the filled button. It makes the link with the same calls as Settings › Messengers,
  * names the account that connected so a wrong one can be disconnected, and once linked sends the
- * person back to the messenger.
+ * person back to the messenger. Someone who came from the messenger gets one button in place of the steps.
  */
-export function MessengerSteps({ adapter, name, linked, disabled, links, onRefreshLinks, doneLabel, onFinish }: Props) {
+export function MessengerSteps({ adapter, name, linked, disabled, direct = false, links, onRefreshLinks, doneLabel, onFinish }: Props) {
   const t = useT();
   const info = useConsoleAdapterPairingInfo(adapter);
   const create = useCreateConsoleAdapterPairingLink();
@@ -83,6 +85,21 @@ export function MessengerSteps({ adapter, name, linked, disabled, links, onRefre
   // An expired or failed link sends the person back to the first step, where a new one replaces it.
   const retry = !create.isPending && (pairing.expired || pairing.error !== "");
   const second = launched && !retry;
+  const problems = <>
+    {info.isError && <Alert variant="error" text={info.error?.message ?? t("settings.pairing.loadFailed", { platform: name })} />}
+    {info.data && !info.data.configured && <Alert variant="warning" text={t("settings.pairing.notConfigured", { platform: name })} />}
+    {pairing.error && <Alert variant="error" text={pairing.error} />}
+    {pairing.expired && <p class="gsv-cf-note gsv-prose" role="status">{t("settings.pairing.linkExpired")}</p>}
+  </>;
+  const newLink = <Button variant="primary" block={direct} label={t("settings.pairing.newLink")} disabled={disabled}
+    onClick={() => { setLaunched(false); void pairing.mint(); }} />;
+
+  if (direct) return <div class="messenger-steps">
+    {problems}
+    {retry ? newLink : <Button variant="primary" block href={pairing.waiting ? pairing.link?.url : undefined}
+      label={t("onboarding.surface.continueTo", { name })} disabled={disabled || !pairing.waiting} />}
+    <p class="gsv-cf-note gsv-prose">{t(isWhatsApp ? "onboarding.surface.pressSend" : "onboarding.surface.pressStart")}</p>
+  </div>;
 
   return <ol class="gsv-cf-rail messenger-steps">
     <li class="gsv-cf-rail-step" aria-current={second ? undefined : "step"}>
@@ -93,12 +110,8 @@ export function MessengerSteps({ adapter, name, linked, disabled, links, onRefre
       <div class="gsv-cf-rail-body">
         <p class="messenger-step-title gsv-prose-lead">{t("onboarding.surface.sendStep", { platform: name })}</p>
         <p class="gsv-cf-note gsv-prose">{t(isWhatsApp ? "settings.pairing.linkWhatsappStart" : "settings.pairing.linkTelegramStart")}</p>
-        {info.isError && <Alert variant="error" text={info.error?.message ?? t("settings.pairing.loadFailed", { platform: name })} />}
-        {info.data && !info.data.configured && <Alert variant="warning" text={t("settings.pairing.notConfigured", { platform: name })} />}
-        {pairing.error && <Alert variant="error" text={pairing.error} />}
-        {pairing.expired && <p class="gsv-cf-note gsv-prose" role="status">{t("settings.pairing.linkExpired")}</p>}
-        {retry
-          ? <Button variant="primary" label={t("settings.pairing.newLink")} disabled={disabled} onClick={() => { setLaunched(false); void pairing.mint(); }} />
+        {problems}
+        {retry ? newLink
           : <Button variant={second ? "secondary" : "primary"} href={pairing.waiting ? pairing.link?.url : undefined}
             label={open} disabled={disabled || !pairing.waiting} onClick={() => setLaunched(true)} />}
         {create.isPending && <p class="gsv-cf-note gsv-prose" role="status">{t("settings.pairing.makingLinkStatus")}</p>}

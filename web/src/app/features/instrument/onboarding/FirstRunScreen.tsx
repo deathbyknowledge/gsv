@@ -1,8 +1,9 @@
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { useQuery } from "../../../services/navigation/viewQueries";
 import { Alert } from "../../../components/ui/Alert";
 import { Button } from "../../../components/ui/Button";
 import { LoadingState } from "../../../components/ui/Spinner";
+import { Surface } from "../../../components/ui/Surface";
 import { Tag } from "../../../components/ui/Tag";
 import { gatewayHttpOrigin } from "../../../services/platform/gatewayOrigin";
 import { useGateway } from "../../../services/gateway/GatewayProvider";
@@ -33,6 +34,8 @@ type Props = {
  * WhatsApp cannot reach), and Ship says hello there once it connects; "continue here" completes at once. When the
  * messenger inventory cannot be loaded the screen says so and offers a retry, rather than passing the
  * failure off as a deployment without messengers; continuing here stays possible, since Settings can connect one later.
+ * Someone who signed up from a messenger has answered already: they get only the way back to it, until they ask for
+ * the other choices.
  */
 export function FirstRunScreen({ ownerUid, completing, completeError, onComplete }: Props) {
   const t = useT();
@@ -48,16 +51,26 @@ export function FirstRunScreen({ ownerUid, completing, completeError, onComplete
     const adapter = connections.data?.adapters.find((entry) => entry.adapter === id);
     return adapter?.enabled === true && adapter.supportsPairing && adapter.canLink;
   });
-  /* someone who signed up from a messenger finds its card open, once, unless it is already connected */
-  useEffect(() => {
-    if (!arrivedFrom || !connections.data) return;
-    clearFirstRunMessenger();
-    setArrivedFrom(null);
-    const arrival = offered.find(({ id }) => id === arrivedFrom);
-    if (arrival && !connections.data.links.some((link) => link.adapter === arrival.id)) setOpen(arrival.id);
-  }, [arrivedFrom, connections.data]);
   const busy = completing || !connected;
-  const finish = () => { void onComplete(); };
+  const finish = () => { clearFirstRunMessenger(); void onComplete(); };
+  const isLinked = (id: MessengerChoice) => connections.data?.links.some((link) => link.adapter === id) === true;
+  const refreshLinks = () => { void connections.refetch(); };
+
+  /* the hint stays until they choose, so a page the phone reloads behind the messenger is this one again */
+  const arrival = (connections.isPending ? MESSENGERS : offered).find(({ id }) => id === arrivedFrom);
+  if (arrival) return <section class="first-run is-direct" aria-labelledby="first-run-title">
+    <Surface level={2} class="first-run-direct">
+      <MessengerIcon id={arrival.id} size={40} />
+      <h1 id="first-run-title">{t("onboarding.surface.ready")}</h1>
+      <p class="first-run-lead">{new URL(gatewayHttpOrigin()).host}</p>
+      {completeError && <Alert variant="error" text={t("onboarding.surface.failed")} />}
+      <MessengerSteps adapter={arrival.id} name={arrival.name} linked={isLinked(arrival.id)} disabled={busy || connections.isPending} direct links={connections.data?.links}
+        onRefreshLinks={refreshLinks} doneLabel={t("onboarding.surface.openChatHere")} onFinish={finish} />
+      {/* a connection still being finished keeps the way out */}
+      {!connections.data?.links.some((link) => link.adapter === arrival.id && link.linkedAt !== undefined) && <Button variant="link" tone="neutral" label={t("onboarding.surface.otherOptions")} disabled={busy}
+        onClick={() => { clearFirstRunMessenger(); setArrivedFrom(null); }} />}
+    </Surface>
+  </section>;
 
   return <section class="first-run" aria-labelledby="first-run-title">
     <div class="first-run-panel">
@@ -71,14 +84,14 @@ export function FirstRunScreen({ ownerUid, completing, completeError, onComplete
 
       {offered.length > 0 && <div class="first-run-cards">
         {offered.map(({ id, name, sub }, index) => {
-          const linked = connections.data?.links.some((link) => link.adapter === id) === true;
+          const linked = isLinked(id);
           const expanded = open === id;
           return <MessengerCard key={id} id={id} name={name} sub={t(sub)} icon={<MessengerIcon id={id} size={24} />}
             action={linked ? undefined : t("onboarding.surface.chatOn", { name })} primary={index === 0 && open === null}
             status={linked && <Tag tone="online" dot label={t("onboarding.surface.connectedSub")} />}
             expanded={expanded} disabled={busy} onToggle={() => setOpen(expanded ? null : id)}>
             {expanded && <MessengerSteps adapter={id} name={name} linked={linked} disabled={busy} links={connections.data?.links}
-              onRefreshLinks={() => { void connections.refetch(); }} doneLabel={t("onboarding.surface.openChatHere")} onFinish={finish} />}
+              onRefreshLinks={refreshLinks} doneLabel={t("onboarding.surface.openChatHere")} onFinish={finish} />}
           </MessengerCard>;
         })}
         <p class="first-run-note">{t("onboarding.surface.messengerPrivacy")}</p>

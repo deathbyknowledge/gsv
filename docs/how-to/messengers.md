@@ -35,9 +35,10 @@ you have a Ship. When the operator offers signup, the reply links to it. The
 number and the bot answer in Spanish or Portuguese when your Telegram app uses
 that language or your WhatsApp number is from a country that speaks it, and in
 English otherwise. Ship itself follows your language setting. Create
-your Ship there, and the first screen it shows has that messenger's connection
-open: tap **Open WhatsApp** (or **Open Telegram**) and send the message it
-fills in. Ship says hello there once you are connected.
+your Ship there, and the first screen it shows takes you back: tap **Continue to
+WhatsApp** and send the message it fills in, or **Continue to Telegram** and tap
+Start. Ship says hello there once you are connected. **Other options** shows the
+other messengers and the chat in the app.
 
 ## Ask Ship to connect
 

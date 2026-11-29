@@ -20,6 +20,7 @@ let root: ReturnType<typeof createTestRoot> | null = null;
 let rerender: () => void = () => {};
 let adapter: MessengerChoice;
 let linked: boolean;
+let direct: boolean;
 let links: ConsoleIdentityLink[];
 /** How long the next link the Kernel makes works for. */
 let lifetime: number;
@@ -32,7 +33,7 @@ const connected: GsvClientStatus = { state: "connected", url: "wss://space.examp
 function Harness() {
   const [, setTick] = useState(0);
   rerender = () => setTick((tick) => tick + 1);
-  tree = MessengerSteps({ adapter, name: adapter === "whatsapp" ? "WhatsApp" : "Telegram", linked, disabled: false, links, onRefreshLinks, doneLabel: "OPEN CHAT HERE", onFinish });
+  tree = MessengerSteps({ adapter, name: adapter === "whatsapp" ? "WhatsApp" : "Telegram", linked, disabled: false, direct, links, onRefreshLinks, doneLabel: "OPEN CHAT HERE", onFinish });
   return null;
 }
 async function mount() {
@@ -57,6 +58,7 @@ const click = async (label: string) => { await act(async () => { await button(la
 beforeEach(() => {
   adapter = "whatsapp";
   linked = false;
+  direct = false;
   links = [];
   lifetime = 600_000;
   minted = [];
@@ -203,5 +205,35 @@ describe("messenger steps", () => {
     expect(collectNodes(tree).find((node) => node.type === Alert)?.props.title).toBe("Connected");
     expect(request).not.toHaveBeenCalledWith("adapter.pair.create", expect.anything());
     expect(button("Not you?")).toBeUndefined();
+  });
+
+  it("is one button for someone who came from the messenger, then the same connection", async () => {
+    direct = true;
+    await mount();
+    await vi.waitFor(() => expect(button("Continue to WhatsApp")?.props.href).toBe("https://wa.me/31612345678?text=Connect%20my%20Ship%20ABCD-EFGH-JKLM"));
+    expect(collectNodes(tree).filter((node) => node.type === Button)).toHaveLength(1);
+    expect(steps()).toEqual([]);
+    expect(qr()).toBeUndefined();
+    expect(collectText(tree)).toContain("Press Send there, and Ship says hello.");
+
+    await reload([linkFrom(minted[0]!.createdAt + 5_000)]);
+    expect(collectText(tree)).toContain("connected to Esteve · +31•••••••78");
+    expect(button("Continue to WhatsApp")).toBeUndefined();
+    expect(button("Not you?")).toBeDefined();
+  });
+
+  it("offers a new link in place of the one button once it expires", async () => {
+    direct = true;
+    adapter = "telegram";
+    lifetime = 0;
+    await mount();
+    await vi.waitFor(() => expect(button("MAKE A NEW LINK")).toBeDefined());
+    expect(collectText(tree)).toContain("This link expired. Make a new one to connect.");
+    expect(button("Continue to Telegram")).toBeUndefined();
+
+    lifetime = 600_000;
+    await click("MAKE A NEW LINK");
+    await vi.waitFor(() => expect(button("Continue to Telegram")?.props.href).toBe("https://t.me/ShipBot?start=NPQRSTUVWXYZ"));
+    expect(collectText(tree)).toContain("Tap Start there, and Ship says hello.");
   });
 });

@@ -1619,6 +1619,11 @@ export const es = {
   "onboarding.surface.helloStep": "Ship te saluda en {platform}",
   "onboarding.surface.trouble": "¿Problemas para conectar?",
   "onboarding.surface.notYou": "¿No eres tú?",
+  "onboarding.surface.ready": "Tu Ship está listo",
+  "onboarding.surface.continueTo": "Continuar a {name}",
+  "onboarding.surface.pressSend": "Pulsa Enviar allí y Ship te saludará.",
+  "onboarding.surface.pressStart": "Pulsa Iniciar allí y Ship te saludará.",
+  "onboarding.surface.otherOptions": "Otras opciones",
 
   // Shell: feedback
   "shell.feedback.trigger": "comentarios",

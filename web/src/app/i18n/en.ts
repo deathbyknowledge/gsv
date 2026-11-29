@@ -1618,6 +1618,11 @@ export const en = {
   "onboarding.surface.helloStep": "Ship says hello on {platform}",
   "onboarding.surface.trouble": "Trouble connecting?",
   "onboarding.surface.notYou": "Not you?",
+  "onboarding.surface.ready": "Your Ship is ready",
+  "onboarding.surface.continueTo": "Continue to {name}",
+  "onboarding.surface.pressSend": "Press Send there, and Ship says hello.",
+  "onboarding.surface.pressStart": "Tap Start there, and Ship says hello.",
+  "onboarding.surface.otherOptions": "Other options",
 
   // Shell: feedback
   "shell.feedback.trigger": "feedback",
