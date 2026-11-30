@@ -38,7 +38,11 @@ Alchemy's Cloudflare account/authentication and set these deployment inputs:
 Optional inference ceilings are `GSV_INFERENCE_MONTHLY_REQUESTS`,
 `GSV_INFERENCE_MONTHLY_OUTPUT_TOKENS`, `GSV_INFERENCE_MAX_OUTPUT_TOKENS` and
 `GSV_INFERENCE_MAX_DURATION_MS`. The default Workers AI route uses the operator's
-Cloudflare account. Installations can also configure their own model credentials;
+Cloudflare account. Images use FLUX.1 schnell unless `GSV_INFERENCE_IMAGE_MODEL`
+is `google/nano-banana-2.1`, which Cloudflare bills to prepaid AI Gateway credits.
+`GSV_INFERENCE_MONTHLY_IMAGE_TOKENS` then caps each space's images per month, by
+the output tokens they are billed for: 1,120 for a 1K image, 1,680 for 2K and
+3,780 for 4K. The default is 112,000, and zero removes the cap. Installations can also configure their own model credentials;
 provider execution uses the same public service either way.
 
 Isolated deployments attached to pull requests use the same public stack,

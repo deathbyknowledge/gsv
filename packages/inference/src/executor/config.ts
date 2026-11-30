@@ -1,8 +1,8 @@
 import type { InstallationDirectoryService } from "@humansandmachines/gsv/services/directory";
-import type { InferenceConnection } from "@humansandmachines/gsv/services/inference-execution";
-import type { WorkersAiBinding } from "../text/workers-ai";
+import type { InferenceConnection, InferenceMediaRequest } from "@humansandmachines/gsv/services/inference-execution";
+import { isWorkersAiProvider, type WorkersAiBinding } from "../text/workers-ai";
 import type { ExecutorLimits } from "./store";
-import type { AudioTranscriptionBinding, AudioSpeechBinding, ImageGenerationBinding, ImageReadingBinding } from "../media";
+import { DEFAULT_IMAGE_GENERATION_MODEL, imageOutputTokens, type AudioTranscriptionBinding, type AudioSpeechBinding, type ImageGenerationBinding, type ImageReadingBinding } from "../media";
 import * as z from "zod/mini";
 import { raceWithAbort } from "../shared/abort";
 
@@ -15,6 +15,8 @@ export type ExecutorEnvironment = {
   INFERENCE_MAX_DURATION_MS?: number;
   INFERENCE_DEFAULT_PROVIDER?: string;
   INFERENCE_DEFAULT_MODEL?: string;
+  INFERENCE_DEFAULT_IMAGE_MODEL?: string;
+  INFERENCE_MONTHLY_IMAGE_TOKENS?: number;
   INFERENCE_API_KEY?: string;
   INFERENCE_BASE_URL?: string;
 };
@@ -23,6 +25,7 @@ export function executorLimits(env: ExecutorEnvironment): ExecutorLimits {
   return {
     monthlyRequests: limit(env.INFERENCE_MONTHLY_REQUESTS, 10_000),
     monthlyOutputTokens: limit(env.INFERENCE_MONTHLY_OUTPUT_TOKENS, 1_000_000),
+    monthlyImageTokens: limit(env.INFERENCE_MONTHLY_IMAGE_TOKENS, 112_000),
     maxOutputTokens: limit(env.INFERENCE_MAX_OUTPUT_TOKENS, 32_768, 1),
     maxDurationMs: Math.min(limit(env.INFERENCE_MAX_DURATION_MS, 180_000, 1), 2_147_483_647),
   };
@@ -62,4 +65,18 @@ export function executorConnection(env: ExecutorEnvironment, connection: Inferen
     apiKey: env.INFERENCE_API_KEY ?? "",
     baseUrl: env.INFERENCE_BASE_URL,
   };
+}
+
+type ImageInput = Extract<InferenceMediaRequest, { kind: "image-generate" }>["input"];
+type ExecutorImage = { input: ImageInput; tokens: number };
+
+/** The operator pays for Workers AI images, so it decides which third-party model may be used. */
+export function executorImage(env: ExecutorEnvironment, input: ImageInput): ExecutorImage {
+  if (!isWorkersAiProvider(input.provider)) return { input, tokens: 0 };
+  const operatorModel = env.INFERENCE_DEFAULT_IMAGE_MODEL || DEFAULT_IMAGE_GENERATION_MODEL;
+  const model = input.model === "default" ? operatorModel : input.model;
+  if (!model.startsWith("@cf/") && model !== operatorModel) {
+    throw new Error(`Image model ${model} is not available. Use "default" or a Workers AI (@cf/) model`);
+  }
+  return { input: { ...input, model }, tokens: imageOutputTokens(model, input.size) };
 }

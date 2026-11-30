@@ -57,6 +57,8 @@ export type GsvDeploymentProps = Omit<GsvRuntimeProps, "services"> & {
     defaultModel: string;
     monthlyRequests: number;
     monthlyOutputTokens: number;
+    imageModel?: string;
+    monthlyImageTokens?: number;
     maxOutputTokens: number;
     maxDurationMs: number;
     apiKey?: Cloudflare.Workers.WorkerBindingProps[string];
@@ -136,7 +138,7 @@ export const GsvDeployment = (props: GsvDeploymentProps, dependencies = gsvRunti
     }));
   }
   if (!props.services?.inferenceExecution) {
-    if ([props.inference.monthlyRequests, props.inference.monthlyOutputTokens]
+    if ([props.inference.monthlyRequests, props.inference.monthlyOutputTokens, props.inference.monthlyImageTokens ?? 0]
       .some((value) => !Number.isSafeInteger(value) || value < 0)) {
       throw new Error("Public inference monthly quotas must be non-negative safe integers");
     }
@@ -234,6 +236,8 @@ export const GsvDeployment = (props: GsvDeploymentProps, dependencies = gsvRunti
       INFERENCE_MONTHLY_OUTPUT_TOKENS: props.inference.monthlyOutputTokens,
       INFERENCE_MAX_OUTPUT_TOKENS: props.inference.maxOutputTokens, INFERENCE_MAX_DURATION_MS: props.inference.maxDurationMs,
     };
+    if (props.inference.imageModel) bindings.INFERENCE_DEFAULT_IMAGE_MODEL = props.inference.imageModel;
+    if (props.inference.monthlyImageTokens !== undefined) bindings.INFERENCE_MONTHLY_IMAGE_TOKENS = props.inference.monthlyImageTokens;
     if (props.inference.apiKey) bindings.INFERENCE_API_KEY = props.inference.apiKey;
     if (props.inference.baseUrl) bindings.INFERENCE_BASE_URL = props.inference.baseUrl;
     inferenceWorker = yield* Cloudflare.Worker(`${props.logicalPrefix}Inference`, {

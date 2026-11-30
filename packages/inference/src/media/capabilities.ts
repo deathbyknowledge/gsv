@@ -22,6 +22,7 @@ import {
 import { raceWithAbort } from "../shared/abort";
 import { TimeoutError, withTimeout } from "../shared/timeout";
 import { sniffImageMimeType } from "./image-mime";
+import { downloadImage, NANO_BANANA_IMAGE_MODEL, nanoBananaImageUrl, nanoBananaInput, nanoBananaOutputTokens } from "./nano-banana";
 import { jsonObjectSchema, jsonValueSchema, type JsonObject, type JsonValue } from "@humansandmachines/gsv/protocol";
 import * as z from "zod/mini";
 
@@ -36,7 +37,7 @@ export type AiCapabilityRuntime<Binding = AudioTranscriptionBinding & AudioSpeec
 };
 
 export type ImageGenerationBinding = {
-  run(model: string, input: JsonObject): Promise<ImageGenerationResponse>;
+  run(model: string, input: JsonObject, options?: { gateway: { id: string; collectLog: boolean } }): Promise<ImageGenerationResponse>;
 };
 
 type ImageGenerationResponse =
@@ -53,6 +54,7 @@ export type ImageGenerationRequest = {
   model: string;
   prompt: string;
   size?: string;
+  aspect?: string;
   quality?: string;
   format?: string;
   timeoutMs?: number;
@@ -69,7 +71,7 @@ export type ImageGenerationResult = {
 
 export const OPENAI_PROVIDER = "openai";
 export const DEFAULT_IMAGE_GENERATION_MODEL = "@cf/black-forest-labs/flux-1-schnell";
-export const DEFAULT_IMAGE_GENERATION_TIMEOUT_MS = 60_000;
+export const DEFAULT_IMAGE_GENERATION_TIMEOUT_MS = 110_000;
 
 const OPENAI_API_BASE = "https://api.openai.com/v1";
 
@@ -128,7 +130,9 @@ export async function generateImage(
 ): Promise<ImageGenerationResult | null> {
   const provider = normalizeProvider(request.provider);
   if (isWorkersAiProvider(provider)) {
-    return await generateImageWithWorkersAi(runtime.workersAi, request);
+    return request.model === NANO_BANANA_IMAGE_MODEL
+      ? await generateImageWithNanoBanana(runtime, request)
+      : await generateImageWithWorkersAi(runtime.workersAi, request);
   }
   if (isOpenAiProvider(provider)) {
     return await generateImageWithOpenAi(getFetch(runtime.fetch), {
@@ -249,6 +253,39 @@ async function synthesizeSpeechWithOpenAi(
     : null;
 }
 
+/** What an operator-paid image counts for; models billed another way count for nothing. */
+export function imageOutputTokens(model: string, size: string | undefined): number {
+  return model === NANO_BANANA_IMAGE_MODEL ? nanoBananaOutputTokens(size) : 0;
+}
+
+async function generateImageWithNanoBanana(
+  runtime: AiCapabilityRuntime<ImageGenerationBinding>,
+  request: ImageGenerationRequest,
+): Promise<ImageGenerationResult | null> {
+  const ai = runtime.workersAi;
+  const prompt = normalizeOptionalText(request.prompt);
+  if (!ai || !prompt) return null;
+  const input = nanoBananaInput({
+    prompt,
+    size: normalizeOptionalText(request.size),
+    aspect: normalizeOptionalText(request.aspect),
+    format: normalizeImageOutputFormat(request.format),
+  });
+  const fetchFn = getFetch(runtime.fetch);
+  const timeoutMs = normalizePositiveNumber(request.timeoutMs) ?? DEFAULT_IMAGE_GENERATION_TIMEOUT_MS;
+  const bytes = await withTimeout((async () => {
+    // The gateway logs prompts and responses unless each request says not to.
+    const response = jsonValueSchema.safeParse(
+      await ai.run(NANO_BANANA_IMAGE_MODEL, input, { gateway: { id: "default", collectLog: false } }),
+    );
+    if (!response.success) throw new Error("Image generation returned an invalid response");
+    return downloadImage(await fetchFn(nanoBananaImageUrl(response.data)));
+  })(), timeoutMs, `Image generation timed out after ${timeoutMs}ms`);
+  const mimeType = sniffImageMimeType(bytes);
+  if (!mimeType) throw new Error("Generated file is not an image");
+  return { bytes, mimeType, provider: "workers-ai", model: NANO_BANANA_IMAGE_MODEL };
+}
+
 async function generateImageWithWorkersAi(
   ai: ImageGenerationBinding | undefined,
   request: ImageGenerationRequest,
@@ -261,6 +298,7 @@ async function generateImageWithWorkersAi(
   if (!prompt) {
     return null;
   }
+  requireNoAspect(request, model);
   const requestedFormat = normalizeImageOutputFormat(request.format);
   if (model === DEFAULT_IMAGE_GENERATION_MODEL && requestedFormat && requestedFormat !== "jpeg") {
     throw new Error(
@@ -291,6 +329,7 @@ async function generateImageWithOpenAi(
     return null;
   }
 
+  requireNoAspect(request, model);
   const body: JsonObject = {
     model,
     prompt,
@@ -530,6 +569,10 @@ function requireApiKey(value: string | undefined, label: string): string {
     throw new Error(`${label} requires an API key`);
   }
   return apiKey;
+}
+
+function requireNoAspect(request: ImageGenerationRequest, model: string): void {
+  if (normalizeOptionalText(request.aspect)) throw new Error(`${model} does not support an aspect`);
 }
 
 function normalizeProvider(value: string | undefined): string {

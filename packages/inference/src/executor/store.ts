@@ -11,11 +11,13 @@ export type RequestRow = {
   month: string | null;
   reserved_tokens: number;
   output_tokens: number;
+  image_tokens: number;
 };
 
 export type ExecutorLimits = {
   monthlyRequests: number;
   monthlyOutputTokens: number;
+  monthlyImageTokens: number;
   maxOutputTokens: number;
   maxDurationMs: number;
 };
@@ -47,29 +49,32 @@ export class ExecutorStore {
     ).toArray()[0];
   }
 
-  admit(id: string, uid: number, deadline: number, tokens: number, limits: ExecutorLimits): void {
+  admit(id: string, uid: number, deadline: number, tokens: number, limits: ExecutorLimits, imageTokens = 0): void {
     this.storage.transactionSync(() => {
       if (this.retired()) throw new Error("Inference installation is retired");
       if (this.get(id)) throw new Error("Inference request identity has already been used");
       const now = Date.now();
       const month = new Date(now).toISOString().slice(0, 7);
       this.storage.sql.exec("INSERT OR IGNORE INTO executor_usage (month) VALUES (?)", month);
-      const usage = this.storage.sql.exec<{ requests: number; output_tokens: number; reserved_tokens: number }>(
+      const usage = this.storage.sql.exec<{ requests: number; output_tokens: number; reserved_tokens: number; image_tokens: number }>(
         "SELECT * FROM executor_usage WHERE month = ?", month,
       ).one();
       if (limits.monthlyRequests !== 0 && usage.requests >= limits.monthlyRequests) throw new Error("Monthly inference request limit reached");
       if (limits.monthlyOutputTokens !== 0 && usage.output_tokens + usage.reserved_tokens + tokens > limits.monthlyOutputTokens) {
         throw new Error("Monthly inference output token limit reached");
       }
+      if (imageTokens !== 0 && limits.monthlyImageTokens !== 0 && usage.image_tokens + imageTokens > limits.monthlyImageTokens) {
+        throw new Error("Monthly image allowance is used up");
+      }
       this.storage.sql.exec(
         `INSERT INTO executor_requests
-          (request_id, local_uid, state, accepted_at, deadline_at, expires_at, month, reserved_tokens)
-         VALUES (?, ?, 'active', ?, ?, ?, ?, ?)`,
-        id, uid, now, deadline, deadline + RETENTION_MS, month, tokens,
+          (request_id, local_uid, state, accepted_at, deadline_at, expires_at, month, reserved_tokens, image_tokens)
+         VALUES (?, ?, 'active', ?, ?, ?, ?, ?, ?)`,
+        id, uid, now, deadline, deadline + RETENTION_MS, month, tokens, imageTokens,
       );
       this.storage.sql.exec(
-        "UPDATE executor_usage SET requests = requests + 1, reserved_tokens = reserved_tokens + ? WHERE month = ?",
-        tokens, month,
+        "UPDATE executor_usage SET requests = requests + 1, reserved_tokens = reserved_tokens + ?, image_tokens = image_tokens + ? WHERE month = ?",
+        tokens, imageTokens, month,
       );
     });
   }
@@ -97,6 +102,10 @@ export class ExecutorStore {
         "UPDATE executor_usage SET reserved_tokens = reserved_tokens - ?, output_tokens = output_tokens + ? WHERE month = ?",
         row.reserved_tokens, tokens, row.month,
       );
+      // A failed image was not delivered. Cancelled, timed out and interrupted ones may still be billed.
+      if (state === "error" && row.image_tokens !== 0) {
+        this.storage.sql.exec("UPDATE executor_usage SET image_tokens = image_tokens - ? WHERE month = ?", row.image_tokens, row.month);
+      }
       return state;
     });
   }

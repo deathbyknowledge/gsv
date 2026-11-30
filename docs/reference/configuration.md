@@ -136,6 +136,8 @@ independent of this metadata cache.
 
 Image generation, transcription, and speech each own a separate complete configuration under `config/ai/{capability}` or `users/{uid}/ai/{capability}`. Setting any user-scoped provider, model, credential, or speaker selects that whole scope; provider and model must both be present, and missing values are not borrowed from the text stack or system capability configuration. Their `api_key` values belong only to that capability configuration.
 
+The image model defaults to `default`, the operator's choice: FLUX.1 schnell unless they [set another](../how-to/operate-gsv.md). With the `workers-ai` provider, only that model and Cloudflare's own `@cf/` models are available, and a third-party model the operator pays for counts against a monthly allowance. An image made with the owner's own OpenAI key doesn't count.
+
 Legacy per-field text-model keys and `model_profiles` are not read. Move each connection into the ordered `models` stack before upgrading.
 
 ## System Context

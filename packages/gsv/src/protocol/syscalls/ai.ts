@@ -541,6 +541,7 @@ export type AiImageGenerateArgs = {
   prompt: string;
   model?: string;
   size?: string;
+  aspect?: string;
   quality?: string;
   format?: string;
   timeoutMs?: number;

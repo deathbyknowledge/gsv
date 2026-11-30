@@ -87,6 +87,7 @@ import {
   DEFAULT_IMAGE_READING_MAX_TOKENS,
   DEFAULT_IMAGE_READING_TIMEOUT_MS,
   DEFAULT_MAX_IMAGE_READING_BYTES,
+  DEFAULT_IMAGE_GENERATION_TIMEOUT_MS,
 } from "../inference/media-defaults";
 import {
   DEFAULT_AUDIO_SPEECH_ENCODING,
@@ -543,9 +544,10 @@ export async function handleAiImageGenerate(
     model: normalizeOptionalString(input.model) ?? media.imageGenerationModel,
     prompt,
     size: normalizeOptionalString(input.size),
+    aspect: normalizeOptionalString(input.aspect),
     quality: normalizeOptionalString(input.quality),
     format: normalizeOptionalString(input.format),
-  } }, undefined, normalizePositiveNumber(input.timeoutMs) ?? 60_000, ctx.requestSignal);
+  } }, undefined, normalizePositiveNumber(input.timeoutMs) ?? DEFAULT_IMAGE_GENERATION_TIMEOUT_MS, ctx.requestSignal);
   if (response.kind !== "image-generate") throw new Error("Invalid image generation response");
   const result = response.result;
 

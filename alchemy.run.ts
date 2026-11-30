@@ -108,6 +108,8 @@ export default Alchemy.Stack("gsv", {
       defaultModel: yield* Config.String("GSV_INFERENCE_MODEL").pipe(Config.withDefault("@cf/zai-org/glm-5.3-flash")),
       monthlyRequests: yield* Config.Int("GSV_INFERENCE_MONTHLY_REQUESTS").pipe(Config.withDefault(10_000)),
       monthlyOutputTokens: yield* Config.Int("GSV_INFERENCE_MONTHLY_OUTPUT_TOKENS").pipe(Config.withDefault(1_000_000)),
+      imageModel: Option.getOrUndefined(yield* Config.String("GSV_INFERENCE_IMAGE_MODEL").pipe(Config.option)),
+      monthlyImageTokens: Option.getOrUndefined(yield* Config.Int("GSV_INFERENCE_MONTHLY_IMAGE_TOKENS").pipe(Config.option)),
       maxOutputTokens: yield* Config.Int("GSV_INFERENCE_MAX_OUTPUT_TOKENS").pipe(Config.withDefault(32_768)),
       maxDurationMs: yield* Config.Int("GSV_INFERENCE_MAX_DURATION_MS").pipe(Config.withDefault(180_000)),
       apiKey, baseUrl: Option.getOrUndefined(yield* Config.String("GSV_INFERENCE_BASE_URL").pipe(Config.option)),

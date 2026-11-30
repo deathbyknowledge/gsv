@@ -256,6 +256,75 @@ describe("AI media capability adapters", () => {
     }
   });
 
+  describe("Nano Banana through Workers AI", () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const imageUrl = "https://images.example/generated";
+    const base = { provider: "workers-ai", model: "google/nano-banana-2.1", prompt: "a summer party poster" };
+    const completed = () => vi.fn(async () => ({ state: "Completed", result: { image: imageUrl } }));
+    const download = (response = () => new Response(png)): CapabilityFetch => vi.fn(async () => response());
+
+    it("sends the chosen size, aspect and format and returns the image bytes", async () => {
+      const run = completed();
+      const fetchFn = download();
+
+      const result = await generateImage({ workersAi: { run }, fetch: fetchFn }, {
+        ...base, size: "2k", aspect: "9:16", format: "png",
+      });
+
+      expect(run).toHaveBeenCalledWith(base.model, {
+        prompt: base.prompt, resolution: "2K", aspect_ratio: "9:16", output_format: "png",
+      }, { gateway: { id: "default", collectLog: false } });
+      expect(fetchFn).toHaveBeenCalledWith(imageUrl);
+      expect(result).toEqual({ bytes: png, mimeType: "image/png", provider: "workers-ai", model: base.model });
+    });
+
+    it("asks for 1K when no size is chosen", async () => {
+      const run = completed();
+      await generateImage({ workersAi: { run }, fetch: download() }, { ...base, format: "jpeg" });
+      expect(run).toHaveBeenCalledWith(
+        base.model, { prompt: base.prompt, resolution: "1K", output_format: "jpg" }, expect.anything(),
+      );
+    });
+
+    it.each([
+      [{ size: "1024x1024" }, "Image size must be 1K, 2K or 4K"],
+      [{ aspect: "7:3" }, "Image aspect must be one of 1:1, 2:3"],
+      [{ format: "webp" }, "png or jpeg"],
+    ])("rejects %j before calling the provider", async (options, message) => {
+      const run = completed();
+      await expect(generateImage({ workersAi: { run }, fetch: download() }, { ...base, ...options })).rejects.toThrow(message);
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it("reports a generation that did not complete", async () => {
+      const run = vi.fn(async () => ({ state: "Failed" }));
+      await expect(generateImage({ workersAi: { run }, fetch: download() }, base)).rejects.toThrow("did not complete (Failed)");
+    });
+
+    it.each([
+      ["an unencrypted link", "http://images.example/generated", () => new Response(png), "no image link"],
+      ["a failed download", imageUrl, () => new Response("gone", { status: 410 }), "download failed with 410"],
+      ["an oversized image", imageUrl, () => new Response(png, { headers: { "content-length": String(64 * 1024 * 1024) } }), "too large"],
+      ["an unexpected file", imageUrl, () => new Response("<html>"), "not an image"],
+    ])("refuses %s", async (_case, url, response, message) => {
+      const run = vi.fn(async () => ({ state: "Completed", result: { image: url } }));
+      await expect(generateImage({ workersAi: { run }, fetch: download(response) }, base)).rejects.toThrow(message);
+    });
+  });
+
+  it.each([
+    { provider: "workers-ai", model: DEFAULT_IMAGE_GENERATION_MODEL },
+    { provider: "openai", model: "gpt-image-1.5", apiKey: "test" },
+  ])("rejects an aspect that $model cannot honor", async (connection) => {
+    const run = vi.fn();
+    const fetchFn: CapabilityFetch = vi.fn();
+    await expect(generateImage({ workersAi: { run }, fetch: fetchFn }, {
+      ...connection, prompt: "a poster", aspect: "16:9",
+    })).rejects.toThrow("does not support an aspect");
+    expect(run).not.toHaveBeenCalled();
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
   it("routes OpenAI image generation through the images REST API", async () => {
     const fetchFn: CapabilityFetch = vi.fn(async () =>
       Response.json({

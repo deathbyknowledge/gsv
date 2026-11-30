@@ -2502,7 +2502,7 @@ Runtime behavior:
 | `ai.models` | `handleAiModels` | Lists the caller's effective text-model stack in layered order: the owner's own entries, then the system list, then the deployment base, each in its stored order. `preferredModelId` names the entry generation runs first; the listing keeps the stored order so clients can edit a layer without baking the preference into it. Each entry carries its `source` layer and `hasCredential`; credentials are never returned. |
 | `ai.transcription.create` | `handleAiTranscriptionCreate` | Requires audio metadata plus an audio request body. An optional `pid` selects an accessible Process account for capability configuration and authorization. Transcription uses that account's complete provider/model/credential configuration or the complete system configuration; it does not borrow text-model fields. Returns transcription text and model metadata in JSON. |
 | `ai.image.read` | `handleAiImageRead` | Requires image metadata plus an image request body. Uses Moondream 3.1 exclusively for caption, query, OCR, point, and detect modes. Query reasoning may include normalized grounding coordinates. Query and OCR can request prompt-driven JSON, XML, Markdown, or CSV; JSON is parsed and optionally checked against the supplied schema. Caption, query, and OCR may stream decoded UTF-8 output in the response body. The shell `img2txt` command may acquire that body from a target-qualified filesystem path, but the AI syscall remains byte-oriented and does not route or resolve paths. |
-| `ai.image.generate` | `handleAiImageGenerate` | Accepts a text prompt. Inline generated image bytes use a response body; `data.image` contains MIME type and size, and providers may instead return `url`. |
+| `ai.image.generate` | `handleAiImageGenerate` | Accepts a text prompt. The model `default` is the operator's image model; `size` and `aspect` take the values that model supports. Images the operator pays for count against a monthly allowance. Inline generated image bytes use a response body; `data.image` contains MIME type and size, and providers may instead return `url`. |
 | `ai.speech.create` | `handleAiSpeechCreate` | Accepts text and voice options. Synthesized audio uses a response body with MIME type and size in `data.audio`; skipped or empty results have no body. |
 
 ```ts
@@ -2542,7 +2542,7 @@ type AiSyscalls = {
   };
 
   "ai.image.generate": {
-    args: { prompt: string; model?: string; size?: string; quality?: string; format?: string; timeoutMs?: number };
+    args: { prompt: string; model?: string; size?: string; aspect?: string; quality?: string; format?: string; timeoutMs?: number };
     result: { image: { mimeType: string; size: number }; provider: string; model: string; revisedPrompt?: string; url?: string };
   };
 

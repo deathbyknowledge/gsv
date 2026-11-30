@@ -918,6 +918,12 @@ the change keeps its direct messages routed to the conversation that started it.
 Repeated `route set` calls from the same current run to the same work process
 are idempotent. Newer private activity or a newer selection fences a late call.
 
+`txt2img` uses the operator's image model unless the space configures its own.
+Nano Banana takes `--size 1K`, `2K` or `4K` and `--aspect`, such as `9:16`; 1K is
+the default, and larger sizes use more of the space's monthly image allowance.
+OpenAI models take `--size WIDTHxHEIGHT` and `--quality`. An aspect the model
+cannot honor is refused.
+
 `txt2img` infers `png`, `jpeg`, or `webp` output format from a known output
 extension when `--format` is omitted. `tts` similarly infers its encoding and,
 where needed, container from `.mp3`, `.wav`, `.ogg`, `.opus`, `.flac`, or
