@@ -224,7 +224,7 @@ export const TOOL_MODEL_GROUPS: readonly ConsoleSettingGroup[] = [
         description: "Default model for image generation.",
         kind: "text",
         requirement: "required",
-        placeholder: "@cf/black-forest-labs/flux-1-schnell",
+        placeholder: "default",
       },
       {
         key: "config/ai/image/generation/api_key",

@@ -98,7 +98,7 @@ export type InferenceMediaRequest = InferenceMediaIdentity & (
   } }
   | { kind: "image-generate"; input: {
     provider: string; apiKey?: string; model: string; prompt: string;
-    size?: string; quality?: string; format?: string;
+    size?: string; aspect?: string; quality?: string; format?: string;
   } }
   | { kind: "speech"; input: {
     provider?: string; apiKey?: string; model: string; text: string;

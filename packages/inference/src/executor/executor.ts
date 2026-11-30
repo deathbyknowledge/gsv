@@ -9,7 +9,7 @@ import type { InferenceProviderFactory } from "../text/provider";
 import { createInferenceTransportFetch } from "../transport";
 import { raceWithAbort } from "../shared/abort";
 import { TimeoutError } from "../shared/timeout";
-import { executorConnection, executorLimits, opaqueId, requireActiveInstallation, type ExecutorEnvironment } from "./config";
+import { executorConnection, executorImage, executorLimits, opaqueId, requireActiveInstallation, type ExecutorEnvironment } from "./config";
 import { ExecutorStore, type TerminalState } from "./store";
 import { executionEvent, executionResult } from "./projection";
 import { executeMedia } from "./media";
@@ -180,14 +180,17 @@ export class InferenceExecutor<Environment extends ExecutorEnvironment = Executo
       request = this.open(input, transport);
       const tokens = input.kind === "image-read" ? Math.min(input.input.maxTokens ?? 28_672, executorLimits(this.env).maxOutputTokens) : 0;
       if (!Number.isSafeInteger(tokens) || tokens < 0) throw new Error("Invalid media output token limit");
-      await this.admit(input, request, tokens);
+      const image = input.kind === "image-generate" ? executorImage(this.env, input.input) : undefined;
+      await this.admit(input, request, tokens, image?.tokens);
       request.controller.signal.throwIfAborted();
       if (input.kind !== "transcription" && input.kind !== "image-read" && body) throw new Error("Unexpected inference media body");
       const signal = request.controller.signal;
       const rawFetch = request.transport ? createInferenceTransportFetch(request.transport, signal) : fetch;
       const providerFetch: typeof fetch = (url, init) => rawFetch(url, { ...init, signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal });
       request.providerStarted = true;
-      const operation = executeMedia(this.env, input.kind === "image-read" ? { ...input, input: { ...input.input, maxTokens: tokens } } : input, body, signal, providerFetch);
+      const media: InferenceMediaRequest = input.kind === "image-read" ? { ...input, input: { ...input.input, maxTokens: tokens } }
+        : input.kind === "image-generate" && image ? { ...input, input: image.input } : input;
+      const operation = executeMedia(this.env, media, body, signal, providerFetch);
       const result = await raceWithAbort(operation, signal, { onLateResolve: (late) => { if ("body" in late) void late.body?.cancel(signal.reason).catch(() => {}); } });
       this.checkDeadline(request);
       signal.throwIfAborted();
@@ -324,14 +327,14 @@ export class InferenceExecutor<Environment extends ExecutorEnvironment = Executo
     return request;
   }
 
-  private async admit(input: RequestIdentity, request: ActiveRequest, maxTokens: number): Promise<void> {
+  private async admit(input: RequestIdentity, request: ActiveRequest, maxTokens: number, imageTokens = 0): Promise<void> {
     if (request.state) return;
     const admission = requireActiveInstallation(this.env, this.installationId, request.controller.signal);
     await raceWithAbort(admission, request.controller.signal);
     this.checkDeadline(request);
     if (request.state) return;
     const limits = executorLimits(this.env);
-    this.store.admit(request.id, input.actor.localUid, request.deadline, maxTokens, limits);
+    this.store.admit(request.id, input.actor.localUid, request.deadline, maxTokens, limits, imageTokens);
     this.scheduleExpiry();
   }
 

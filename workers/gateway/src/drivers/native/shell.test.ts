@@ -1724,6 +1724,28 @@ describe("media native commands", () => {
     expect(result.stdout).toContain("speech.mp3");
   });
 
+  it("passes the chosen image size and aspect to the operator's image model", async () => {
+    const requests: InferenceMediaRequest[] = [];
+    const result = await handleShellExec(
+      { input: "txt2img --size 2K --aspect 9:16 -o poster.jpg summer-party" },
+      makeContext({
+        capabilities: ["ai.image.generate"],
+        media: async (request) => {
+          requests.push(request);
+          if (request.kind !== "image-generate") throw new Error("Unexpected media operation");
+          return { kind: request.kind, result: { mimeType: "image/jpeg", size: 3, provider: request.input.provider, model: request.input.model }, body: new Response(new Uint8Array([1, 2, 3])).body! };
+        },
+      }),
+    );
+
+    expect(result).toMatchObject({ ok: true, exitCode: 0 });
+    expect(requests).toEqual([expect.objectContaining({
+      kind: "image-generate",
+      input: expect.objectContaining({ provider: "workers-ai", model: "default", size: "2K", aspect: "9:16", format: "jpeg" }),
+      timeoutMs: 110_000,
+    })]);
+  });
+
   it("preserves generated image MIME through a subsequent read", async () => {
     const key = "home/sam/generated-jpeg.jpg";
     let imageReadInput: InferenceMediaRequest | undefined;

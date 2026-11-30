@@ -75,7 +75,7 @@ export const SYSTEM_CONFIG_DEFAULTS = defineSystemConfigDefaults({
   "config/ai/image/read/max_objects": "150",
   "config/ai/image/read/timeout_ms": "30000",
   "config/ai/image/generation/provider": "workers-ai",
-  "config/ai/image/generation/model": "@cf/black-forest-labs/flux-1-schnell",
+  "config/ai/image/generation/model": "default",
   "config/ai/image/generation/api_key": "",
   "config/ai/transcription/provider": "workers-ai",
   "config/ai/transcription/model": "@cf/openai/whisper-large-v3-turbo",

@@ -10,5 +10,6 @@ export const DEFAULT_IMAGE_READING_TIMEOUT_MS = 30_000;
 export const DEFAULT_AUDIO_SPEECH_ENCODING = "mp3";
 export const DEFAULT_MAX_AUDIO_SPEECH_CHARS = 4000;
 export const DEFAULT_AUDIO_SPEECH_TIMEOUT_MS = 30_000;
-export const DEFAULT_IMAGE_GENERATION_MODEL = "@cf/black-forest-labs/flux-1-schnell";
-export const DEFAULT_IMAGE_GENERATION_TIMEOUT_MS = 60_000;
+/** The operator's image model, resolved by the inference Worker. */
+export const DEFAULT_IMAGE_GENERATION_MODEL = "default";
+export const DEFAULT_IMAGE_GENERATION_TIMEOUT_MS = 110_000;

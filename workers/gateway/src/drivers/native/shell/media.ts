@@ -213,7 +213,7 @@ async function runTxt2Img(
 ): Promise<ExecResult> {
   const parsed = parseArgs(args, {
     boolean: ["help", "json"],
-    value: ["out", "model", "size", "quality", "format", "timeout-ms"],
+    value: ["out", "model", "size", "aspect", "quality", "format", "timeout-ms"],
     aliases: { h: "help", o: "out", output: "out" },
   });
   if (hasOption(parsed, "help")) {
@@ -233,6 +233,7 @@ async function runTxt2Img(
     prompt,
     model: optionValue(parsed, "model"),
     size: optionValue(parsed, "size"),
+    aspect: optionValue(parsed, "aspect"),
     quality: optionValue(parsed, "quality"),
     format,
   };
@@ -832,10 +833,17 @@ function txt2imgUsage(): string {
     "  -o, --out PATH",
     "  --model MODEL",
     "  --size SIZE",
+    "  --aspect ASPECT",
     "  --quality QUALITY",
     "  --format png|jpeg|webp",
     "  --timeout-ms N",
     "  --json",
+    "",
+    "Nano Banana takes --size 1K, 2K or 4K (about 1024, 2048 or 4096 pixels square),",
+    "--aspect 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9 or 21:9, and png or jpeg.",
+    "1K is the default and suits screens and messengers. 2K and 4K are for print, take",
+    "longer and use more of the monthly image allowance.",
+    "OpenAI models take --size WIDTHxHEIGHT and --quality instead of --aspect.",
     "",
   ].join("\n");
 }

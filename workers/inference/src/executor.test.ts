@@ -6,7 +6,7 @@ import type { InferenceExecutionRequest, InferenceExecutionService, InferenceExe
 import type { ManagedInferenceResult } from "@humansandmachines/gsv/services/inference";
 import { RoutedInferenceTransport } from "../../gateway/src/inference/transport";
 import { ExecutorStore } from "../../../packages/inference/src/executor/store";
-import { executorLimits } from "../../../packages/inference/src/executor/config";
+import { executorImage, executorLimits } from "../../../packages/inference/src/executor/config";
 import { InferenceService } from "./index";
 import { telemetryRecordSchema } from "@humansandmachines/gsv/telemetry";
 import type { InferenceServiceEnvironment } from "@humansandmachines/gsv-inference/executor";
@@ -435,7 +435,7 @@ describe("public inference executor RPC", () => {
     await service.getExecutor(id);
     await runInDurableObject(env.INFERENCE_EXECUTORS.getByName(id), (_instance, state) => {
       const store = new ExecutorStore(state.storage);
-      const limits = { monthlyRequests: 0, monthlyOutputTokens: 0, maxOutputTokens: 64, maxDurationMs: 1000 };
+      const limits = { monthlyRequests: 0, monthlyOutputTokens: 0, monthlyImageTokens: 0, maxOutputTokens: 64, maxDurationMs: 1000 };
       for (let count = 0; count < 5; count++) store.admit(`unlimited-${count}`, 1000, Date.now() + 1000, 64, limits);
       expect(state.storage.sql.exec("SELECT * FROM executor_usage").one()).toMatchObject({ requests: 5, reserved_tokens: 320 });
       store.recover();
@@ -444,6 +444,45 @@ describe("public inference executor RPC", () => {
     expect(executorLimits({ ...base, INFERENCE_MONTHLY_REQUESTS: 0, INFERENCE_MONTHLY_OUTPUT_TOKENS: 0 })).toMatchObject({ monthlyRequests: 0, monthlyOutputTokens: 0 });
     expect(() => executorLimits({ ...base, INFERENCE_MAX_OUTPUT_TOKENS: 0 })).toThrow("operator limit");
     expect(() => executorLimits({ ...base, INFERENCE_MAX_DURATION_MS: 0 })).toThrow("operator limit");
+  });
+
+  it("resolves the operator's image model and refuses other third-party models", () => {
+    const base = { INSTALLATION_DIRECTORY: { resolveInstallation: async () => ({ found: false as const }), resolveHostname: async () => ({ found: false as const }) } };
+    const operator = { ...base, INFERENCE_DEFAULT_IMAGE_MODEL: "google/nano-banana-2.1" };
+    const image = { provider: "workers-ai", model: "default", prompt: "a poster" };
+    expect(executorImage(base, image)).toMatchObject({ input: { model: "@cf/black-forest-labs/flux-1-schnell" }, tokens: 0 });
+    expect(executorImage(operator, image)).toMatchObject({ input: { model: "google/nano-banana-2.1" }, tokens: 1_120 });
+    expect(executorImage(operator, { ...image, size: "2K" }).tokens).toBe(1_680);
+    expect(executorImage(operator, { ...image, size: "4k" }).tokens).toBe(3_780);
+    expect(executorImage(operator, { ...image, model: "@cf/leonardo/phoenix-1.0" })).toMatchObject({ input: { model: "@cf/leonardo/phoenix-1.0" }, tokens: 0 });
+    expect(executorImage(operator, { ...image, provider: "openai", model: "gpt-image-1.5" })).toMatchObject({ input: { model: "gpt-image-1.5" }, tokens: 0 });
+    expect(() => executorImage(operator, { ...image, model: "openai/gpt-image-2.6-sunburst" })).toThrow("is not available");
+    expect(() => executorImage(base, { ...image, model: "google/nano-banana-2.1" })).toThrow("is not available");
+  });
+
+  it("caps images by output tokens and returns the allowance when the provider fails", async () => {
+    const id = "space_images";
+    await service.getExecutor(id);
+    await runInDurableObject(env.INFERENCE_EXECUTORS.getByName(id), (_instance, state) => {
+      const store = new ExecutorStore(state.storage);
+      const limits = { monthlyRequests: 0, monthlyOutputTokens: 0, monthlyImageTokens: 5_000, maxOutputTokens: 64, maxDurationMs: 1000 };
+      const admit = (request: string, tokens: number) => store.admit(request, 1000, Date.now() + 1000, 0, limits, tokens);
+      const used = () => state.storage.sql.exec("SELECT image_tokens, output_tokens, reserved_tokens FROM executor_usage").one();
+      admit("four-k", 3_780);
+      expect(() => admit("too-many", 1_680)).toThrow("Monthly image allowance is used up");
+      admit("one-k", 1_120);
+      expect(used()).toMatchObject({ image_tokens: 4_900, output_tokens: 0, reserved_tokens: 0 });
+      store.finish("one-k", "error");
+      expect(used()).toMatchObject({ image_tokens: 3_780 });
+      store.finish("four-k", "cancelled");
+      expect(used()).toMatchObject({ image_tokens: 3_780 });
+      admit("text", 0);
+      store.finish("text", "completed", 0);
+      expect(used()).toMatchObject({ image_tokens: 3_780 });
+      const unlimited = { ...limits, monthlyImageTokens: 0 };
+      store.admit("unlimited", 1000, Date.now() + 1000, 0, unlimited, 1_000_000);
+      store.recover();
+    });
   });
 
   it("uses the selected transport across RPC without persisting credentials", async () => {
@@ -504,7 +543,7 @@ describe("public inference executor RPC", () => {
     await service.getExecutor(id);
     await runInDurableObject(env.INFERENCE_EXECUTORS.getByName(id), async (_instance, state) => {
       const store = new ExecutorStore(state.storage);
-      store.admit("lost", 1000, Date.now() + 1000, 25, { monthlyRequests: 3, monthlyOutputTokens: 100, maxOutputTokens: 64, maxDurationMs: 1000 });
+      store.admit("lost", 1000, Date.now() + 1000, 25, { monthlyRequests: 3, monthlyOutputTokens: 100, monthlyImageTokens: 0, maxOutputTokens: 64, maxDurationMs: 1000 });
       store.recover();
       expect(store.get("lost")).toMatchObject({ state: "interrupted", output_tokens: 25 });
       state.storage.sql.exec("UPDATE executor_requests SET expires_at = ?", Date.now() - 1);

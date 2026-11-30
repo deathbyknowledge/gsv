@@ -1,8 +1,9 @@
 import { EXECUTOR_V001_INITIAL } from "./v001_initial";
 
 import { EXECUTOR_V002_RETIREMENT } from "./v002_retirement";
+import { EXECUTOR_V003_IMAGE_ALLOWANCE } from "./v003_image_allowance";
 
-export const EXECUTOR_MIGRATIONS = [EXECUTOR_V001_INITIAL, EXECUTOR_V002_RETIREMENT] as const;
+export const EXECUTOR_MIGRATIONS = [EXECUTOR_V001_INITIAL, EXECUTOR_V002_RETIREMENT, EXECUTOR_V003_IMAGE_ALLOWANCE] as const;
 
 /** Request and counter schema has its own version history in both deployments. */
 export function migrateExecutor(storage: DurableObjectStorage): void {
