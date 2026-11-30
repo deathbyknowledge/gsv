@@ -7,6 +7,7 @@ import { exceptionDiagnostics } from "@humansandmachines/gsv/telemetry";
 import { z } from "zod";
 
 const operatorReasonSchema = z.string().max(500).nullish();
+const lifecycleReportCursorSchema = z.string().max(200).optional();
 import { OpenNetworkFollowError, RESET_CONSEQUENCES, type InstallationAdminService } from "./service";
 
 type AdminService = Pick<InstallationAdminService,
@@ -38,9 +39,9 @@ export class InstallationAdminApi {
       if (lifecycleReport) {
         const report = this.service.reportLifecycle?.bind(this.service);
         if (request.method !== "POST" || !report) return json({ error: "Not Found" }, 404);
-        const { after } = await readJsonObject(request);
-        if (after !== undefined && typeof after !== "string") throw new Error("request after is invalid");
-        return json(await this.audited(request, { name: "telemetry.lifecycle.report" }, () => report(after),
+        const after = lifecycleReportCursorSchema.safeParse((await readJsonObject(request)).after);
+        if (!after.success) throw new Error("request after is invalid");
+        return json(await this.audited(request, { name: "telemetry.lifecycle.report" }, () => report(after.data),
           (result) => ({ detail: { reported: String(result.reported) } })));
       }
       if (collection) {
