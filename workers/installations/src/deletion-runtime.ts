@@ -174,14 +174,17 @@ export class AccountsDeletionRuntime {
       await followOnOpenNetwork(this.openNetwork, installationId, "retained");
       return this.accountOwner.installationDeletionStatus({ version: 1, operationId, installationId });
     }
-    const before = await this.db.prepare("SELECT state, activated_at FROM installations WHERE id = ?")
-      .bind(installationId).first<{ state: string; activated_at: number | null }>();
-    const changed = await this.db.prepare(`UPDATE installations SET state = 'retained', reservation_expires_at = NULL
+    // One transaction reads the state this call retires from, so of two requests at once only the first sees it unretired.
+    const [read, changed] = await this.db.batch<{ state: string; activated_at: number | null }>([
+      this.db.prepare("SELECT state, activated_at FROM installations WHERE id = ?").bind(installationId),
+      this.db.prepare(`UPDATE installations SET state = 'retained', reservation_expires_at = NULL
       WHERE id = ? AND handle = ? AND state IN ('active', 'restricted', 'reserved', 'provisioning', 'retained')
         AND NOT EXISTS (SELECT 1 FROM installation_reset_operations r JOIN installation_reset_participants p USING(operation_id)
           WHERE (r.previous_installation_id = installations.id OR r.replacement_installation_id = installations.id) AND p.state != 'prepared')`)
-      .bind(installationId, handle).run();
+        .bind(installationId, handle),
+    ]);
     if (changed.meta.changes !== 1) throw new Error("installation cannot retire from its current state or reset preparation is pending");
+    const before = read.results[0];
     // Only a Ship that was activated and is not already retired by a reset has anything to take back.
     if (before && before.activated_at !== null && before.state !== "retained") {
       reportInstallationLifecycle(this.telemetry, installationId, "installation.retired");
