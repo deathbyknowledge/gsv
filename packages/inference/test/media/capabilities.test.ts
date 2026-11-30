@@ -273,7 +273,7 @@ describe("AI media capability adapters", () => {
 
       expect(run).toHaveBeenCalledWith(base.model, {
         prompt: base.prompt, resolution: "2K", aspect_ratio: "9:16", output_format: "png",
-      }, { gateway: { id: "default" } });
+      }, { gateway: { id: "default", collectLog: false } });
       expect(fetchFn).toHaveBeenCalledWith(imageUrl);
       expect(result).toEqual({ bytes: png, mimeType: "image/png", provider: "workers-ai", model: base.model });
     });

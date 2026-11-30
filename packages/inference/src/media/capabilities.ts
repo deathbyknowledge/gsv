@@ -37,7 +37,7 @@ export type AiCapabilityRuntime<Binding = AudioTranscriptionBinding & AudioSpeec
 };
 
 export type ImageGenerationBinding = {
-  run(model: string, input: JsonObject, options?: { gateway: { id: string } }): Promise<ImageGenerationResponse>;
+  run(model: string, input: JsonObject, options?: { gateway: { id: string; collectLog: boolean } }): Promise<ImageGenerationResponse>;
 };
 
 type ImageGenerationResponse =
@@ -274,8 +274,9 @@ async function generateImageWithNanoBanana(
   const fetchFn = getFetch(runtime.fetch);
   const timeoutMs = normalizePositiveNumber(request.timeoutMs) ?? DEFAULT_IMAGE_GENERATION_TIMEOUT_MS;
   const bytes = await withTimeout((async () => {
+    // The gateway logs prompts and responses unless each request says not to.
     const response = jsonValueSchema.safeParse(
-      await ai.run(NANO_BANANA_IMAGE_MODEL, input, { gateway: { id: "default" } }),
+      await ai.run(NANO_BANANA_IMAGE_MODEL, input, { gateway: { id: "default", collectLog: false } }),
     );
     if (!response.success) throw new Error("Image generation returned an invalid response");
     return downloadImage(await fetchFn(nanoBananaImageUrl(response.data)));
