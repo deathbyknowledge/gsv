@@ -38,7 +38,6 @@ export class DiscordPeer extends DurableObject<SharedDiscordEnv> {
     identity: (state) => ({ name: discordPeerName(state.accountId, state.actorId), understood: state.version === 1
       && Object.keys(state).every((key) => ["version", "accountId", "actorId", "actorName", "dmSurfaceId", "observedSurfaces", "activeRoute", "pairing", "lastDisconnect"].includes(key)) }),
   });
-  private draining?: Promise<void>;
 
   async inspectInstallationResource(installationId: string) { return await this.lifecycle.inspect(installationId); }
   async quiesceInstallation(input: InstallationDeletionRequest) { return await this.lifecycle.quiesce(input); }
@@ -149,19 +148,11 @@ export class DiscordPeer extends DurableObject<SharedDiscordEnv> {
     await this.drain();
   }
   private async drain(): Promise<void> {
-    if (this.draining) return await this.draining;
-    const running = (async () => {
-      await this.inbound.armIfPending(Date.now() + RETRY_MS);
-      for (const id of await this.inbound.pendingIds(25)) {
-        const outcome = await this.inbound.attempt(id, (payload) => this.forward(payload), (message, context) => {
-          if (!context) throw new Error("Discord response has no owning context");
-          return this.deliver(message, context);
-        });
-        if (outcome.state === "pending") break;
-      }
-    })();
-    this.draining = running;
-    try { await running; } finally { if (this.draining === running) this.draining = undefined; }
+    await this.inbound.armIfPending(Date.now() + RETRY_MS);
+    await this.inbound.drain(async (id) => await this.inbound.attempt(id, (payload) => this.forward(payload), (message, context) => {
+      if (!context) throw new Error("Discord response has no owning context");
+      return this.deliver(message, context);
+    }));
   }
 
   private async forward(input: Inbound): Promise<InboundDeliveryDisposition<ResponseContext>> {

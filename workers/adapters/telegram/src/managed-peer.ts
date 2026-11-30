@@ -17,6 +17,7 @@ import {
   adapterInboundResultDisposition,
   adapterInboundRequiresPairing,
   InboundDeliveryLedger,
+  type InboundDeliveryAttempt,
   type InboundDeliveryDisposition,
 } from "../../shared/src/inbound-delivery";
 import { runAdapterHilSqlMigrations } from "../../shared/src/schema/migrations";
@@ -144,7 +145,6 @@ const INBOUND_PREFIX = "managed_telegram_peer:v1:inbound:";
 const HINT_INTERVAL_MS = 10 * 60 * 1000;
 const INBOUND_WAKE_DELAY_MS = 25;
 const INBOUND_RETRY_DELAY_MS = 10_000;
-const INBOUND_RETRY_BATCH_SIZE = 25;
 const INBOUND_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const INBOUND_MAX_RECORDS = 4_096;
 /**
@@ -159,7 +159,6 @@ export class ManagedTelegramPeer extends DurableObject<ManagedTelegramPeerEnv> {
   private readonly lifecycle: AdapterPeerRetirement<ManagedTelegramPeerState>;
   private readonly deliveries: DeliveryLedger;
   private readonly inboundDeliveries: InboundDeliveryLedger<InboundPayload, ResponseContext>;
-  private drainPromise?: Promise<void>;
 
   constructor(ctx: DurableObjectState, env: ManagedTelegramPeerEnv) {
     super(ctx, env);
@@ -423,22 +422,10 @@ export class ManagedTelegramPeer extends DurableObject<ManagedTelegramPeerEnv> {
   }
 
   private async drainInbound(): Promise<void> {
-    if (this.drainPromise) return await this.drainPromise;
-    const running = (async () => {
-      const ids = await this.inboundDeliveries.pendingIds(INBOUND_RETRY_BATCH_SIZE);
-      for (const deliveryId of ids) {
-        if (!await this.attemptInbound(deliveryId)) break;
-      }
-    })();
-    this.drainPromise = running;
-    try {
-      await running;
-    } finally {
-      if (this.drainPromise === running) this.drainPromise = undefined;
-    }
+    await this.inboundDeliveries.drain(async (deliveryId) => await this.attemptInbound(deliveryId));
   }
 
-  private async attemptInbound(deliveryId: string): Promise<boolean> {
+  private async attemptInbound(deliveryId: string): Promise<InboundDeliveryAttempt> {
     const result = await this.inboundDeliveries.attempt(
       deliveryId,
       async (payload) => await this.forwardInbound(payload),
@@ -447,9 +434,8 @@ export class ManagedTelegramPeer extends DurableObject<ManagedTelegramPeerEnv> {
         return await this.deliverMessage(rendered, context ?? { kind: "platform" }, undefined, options);
       },
     );
-    if (result.state !== "pending") return true;
-    await this.inboundDeliveries.arm(Date.now() + INBOUND_RETRY_DELAY_MS);
-    return false;
+    if (result.state === "pending") await this.inboundDeliveries.arm(Date.now() + INBOUND_RETRY_DELAY_MS);
+    return result;
   }
 
   private async forwardInbound(

@@ -38,7 +38,7 @@ export type InboundDeliveryDisposition<ResponseContext = never> = {
   responses?: PendingInboundResponse<ResponseContext>[];
 };
 
-type InboundDeliveryAttempt =
+export type InboundDeliveryAttempt =
   | { state: "completed" }
   | { state: "pending"; error?: string }
   | { state: "active" }
@@ -46,6 +46,7 @@ type InboundDeliveryAttempt =
 
 const MAX_ERROR_LENGTH = 1_024;
 const MAX_RESPONSE_DELIVERY_ATTEMPTS = 10;
+const DRAIN_BATCH_SIZE = 25;
 
 /**
  * Adapter-owned durable handoff for provider ingress.
@@ -59,6 +60,8 @@ const MAX_RESPONSE_DELIVERY_ATTEMPTS = 10;
 export class InboundDeliveryLedger<Payload, ResponseContext = never> {
   private readonly active = new Set<string>();
   private resetGeneration = 0;
+  private draining?: Promise<void>;
+  private drainRequested = false;
 
   constructor(
     private readonly storage: DurableObjectStorage,
@@ -270,6 +273,30 @@ export class InboundDeliveryLedger<Payload, ResponseContext = never> {
     } finally {
       release?.();
       this.active.delete(normalizedId);
+    }
+  }
+
+  /**
+   * Attempts pending deliveries in order, one pass at a time. A call during a pass asks for another,
+   * so a delivery that arrived meanwhile follows at once instead of waiting for a retry. A delivery
+   * that stays pending ends the pass: later ones keep their order and wait with it.
+   */
+  async drain(attempt: (deliveryId: string) => Promise<InboundDeliveryAttempt>): Promise<void> {
+    this.drainRequested = true;
+    this.draining ??= this.drainPasses(attempt);
+    await this.draining;
+  }
+
+  private async drainPasses(attempt: (deliveryId: string) => Promise<InboundDeliveryAttempt>): Promise<void> {
+    try {
+      while (this.drainRequested) {
+        this.drainRequested = false;
+        for (const deliveryId of await this.pendingIds(DRAIN_BATCH_SIZE)) {
+          if ((await attempt(deliveryId)).state === "pending") return;
+        }
+      }
+    } finally {
+      this.draining = undefined;
     }
   }
 

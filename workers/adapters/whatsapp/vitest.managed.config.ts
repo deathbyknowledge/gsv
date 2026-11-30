@@ -14,6 +14,7 @@ export default defineConfig({
               import { WorkerEntrypoint } from "cloudflare:workers";
               const calls = [];
               let approvalReleased = false;
+              let heldReleased = false;
               let recoveryReleased = false;
               let obsoleteApprovalRecovered = false;
               // Redeems answer paired unless a test sets another result, and wait while held.
@@ -28,6 +29,10 @@ export default defineConfig({
                     : undefined;
                   calls.push({ installation, call: frame.call, args: frame.args, bodyBytes });
                   if (frame.args.message?.text === "__gateway_unavailable__") return null;
+                  if (frame.args.message?.text === "__held__") {
+                    const until = Date.now() + 5000;
+                    while (!heldReleased && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 10));
+                  }
                   if (frame.args.message?.text === "__identity_revoked_delayed__") {
                     while (!recoveryReleased) await new Promise((resolve) => setTimeout(resolve, 10));
                   }
@@ -92,6 +97,7 @@ export default defineConfig({
                 }
                 async fetch(request) {
                   if (new URL(request.url).pathname === "/release-approval") approvalReleased = true;
+                  if (new URL(request.url).pathname === "/release-held") heldReleased = true;
                   if (new URL(request.url).pathname === "/release-recovery") recoveryReleased = true;
                   if (new URL(request.url).pathname === "/recover-obsolete-approval") obsoleteApprovalRecovered = true;
                   if (new URL(request.url).pathname === "/hold-redeem") redeemHeld = true;

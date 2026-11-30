@@ -243,7 +243,6 @@ const INBOUND_PREFIX = "managed_slack_peer:v1:inbound:";
 const PAIRING_TTL_MS = 10 * 60 * 1000;
 const INBOUND_WAKE_DELAY_MS = 25;
 const INBOUND_RETRY_DELAY_MS = 10_000;
-const INBOUND_RETRY_BATCH_SIZE = 25;
 const INBOUND_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const INBOUND_MAX_RECORDS = 4_096;
 const PAIRING_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -256,7 +255,6 @@ export class ManagedSlackPeer extends DurableObject<ManagedSlackPeerEnv> {
   private readonly deliveries: DeliveryLedger;
   private readonly inboundDeliveries: InboundDeliveryLedger<InboundPayload, ResponseContext>;
   private readonly targetCalls = new Map<string, ActiveManagedSlackTargetCall>();
-  private drainPromise?: Promise<void>;
 
   constructor(ctx: DurableObjectState, env: ManagedSlackPeerEnv) {
     super(ctx, env);
@@ -698,30 +696,18 @@ export class ManagedSlackPeer extends DurableObject<ManagedSlackPeerEnv> {
   }
 
   private async drainInbound(): Promise<void> {
-    if (this.drainPromise) return await this.drainPromise;
-    const running = (async () => {
-      const ids = await this.inboundDeliveries.pendingIds(INBOUND_RETRY_BATCH_SIZE);
-      for (const id of ids) {
-        const result = await this.inboundDeliveries.attempt(
-          id,
-          async (payload) => await this.forwardInbound(payload),
-          async (message, context) => await this.deliverMessage(
-            message,
-            context ?? await this.platformContext(),
-          ),
-        );
-        if (result.state === "pending") {
-          await this.inboundDeliveries.arm(Date.now() + INBOUND_RETRY_DELAY_MS);
-          break;
-        }
-      }
-    })();
-    this.drainPromise = running;
-    try {
-      await running;
-    } finally {
-      if (this.drainPromise === running) this.drainPromise = undefined;
-    }
+    await this.inboundDeliveries.drain(async (id) => {
+      const result = await this.inboundDeliveries.attempt(
+        id,
+        async (payload) => await this.forwardInbound(payload),
+        async (message, context) => await this.deliverMessage(
+          message,
+          context ?? await this.platformContext(),
+        ),
+      );
+      if (result.state === "pending") await this.inboundDeliveries.arm(Date.now() + INBOUND_RETRY_DELAY_MS);
+      return result;
+    });
   }
 
   private async forwardInbound(

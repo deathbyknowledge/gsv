@@ -800,6 +800,41 @@ describe("managed WhatsApp clean-instance flow", () => {
     expect(await heldKeys(stub)).toEqual([]);
   });
 
+  it("hands a message to the Ship without waiting for its read receipt", async () => {
+    await linkedPeer("open");
+    await pauseGraphSend("read");
+    try {
+      expect((await SELF.fetch(await text("wamid.in.receipt", "answered before its receipt"))).status).toBe(200);
+      await vi.waitFor(async () => {
+        expect(await pausedGraphSend()).toMatchObject({ status: "read", message_id: "wamid.in.receipt" });
+        expect((await gatewayCalls()).map((call) => call.args?.message?.text)).toContain("answered before its receipt");
+      });
+    } finally {
+      await resumeGraphSend();
+    }
+    await vi.waitFor(async () => {
+      expect(await graphRecords()).toContainEqual(expect.objectContaining({
+        kind: "read",
+        body: { messaging_product: "whatsapp", status: "read", message_id: "wamid.in.receipt" },
+      }));
+    });
+  });
+
+  it("hands over a message that arrived during an earlier hand-off as soon as that one ends", async () => {
+    await linkedPeer("open");
+    // SAFETY: The Cloudflare test environment declares GATEWAY as a Fetcher binding.
+    const gateway = env.GATEWAY as Fetcher;
+    const handedOver = async () => (await gatewayCalls()).map((call) => call.args?.message?.text);
+    expect((await SELF.fetch(await text("wamid.in.held.1", "__held__"))).status).toBe(200);
+    await vi.waitFor(async () => { expect(await handedOver()).toContain("__held__"); });
+    expect((await SELF.fetch(await text("wamid.in.held.2", "right behind"))).status).toBe(200);
+    // Long enough for the second message's own wake-up to find the first still in progress.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(await handedOver()).not.toContain("right behind");
+    await gateway.fetch("https://gateway.test/release-held");
+    await vi.waitFor(async () => { expect(await handedOver()).toContain("right behind"); }, { timeout: 3_000 });
+  });
+
   it("delivers each closed-window message or preview and forwards an earlier template's button tap once to Ship", async () => {
     const { stub, peer, route } = await linkedPeer("closed");
     const templatesBefore = (await templateMessages()).length;

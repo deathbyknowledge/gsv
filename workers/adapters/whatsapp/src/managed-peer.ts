@@ -21,6 +21,7 @@ import {
   adapterInboundRequiresPairing,
   adapterInboundResultDisposition,
   InboundDeliveryLedger,
+  type InboundDeliveryAttempt,
   type InboundDeliveryDisposition,
 } from "../../shared/src/inbound-delivery";
 import { splitTextAtLimit } from "../../shared/src/paragraph-messages";
@@ -194,7 +195,6 @@ const INBOUND_PREFIX = "managed_whatsapp_peer:v1:inbound:";
 const HINT_INTERVAL_MS = 10 * 60 * 1000;
 const INBOUND_WAKE_DELAY_MS = 25;
 const INBOUND_RETRY_DELAY_MS = 10_000;
-const INBOUND_RETRY_BATCH_SIZE = 25;
 const INBOUND_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const INBOUND_MAX_RECORDS = 4_096;
 
@@ -203,7 +203,6 @@ export class ManagedWhatsAppPeer extends DurableObject<ManagedWhatsAppPeerEnv> {
   private readonly lifecycle: AdapterPeerRetirement<ManagedWhatsAppPeerState>;
   private readonly deliveries: DeliveryLedger;
   private readonly inboundDeliveries: InboundDeliveryLedger<InboundPayload, ResponseContext>;
-  private drainPromise?: Promise<void>;
   private workingReaction: Promise<void> = Promise.resolve();
 
   constructor(ctx: DurableObjectState, env: ManagedWhatsAppPeerEnv) {
@@ -676,22 +675,10 @@ export class ManagedWhatsAppPeer extends DurableObject<ManagedWhatsAppPeerEnv> {
   }
 
   private async drainInbound(): Promise<void> {
-    if (this.drainPromise) return await this.drainPromise;
-    const running = (async () => {
-      const ids = await this.inboundDeliveries.pendingIds(INBOUND_RETRY_BATCH_SIZE);
-      for (const deliveryId of ids) {
-        if (!await this.attemptInbound(deliveryId)) break;
-      }
-    })();
-    this.drainPromise = running;
-    try {
-      await running;
-    } finally {
-      if (this.drainPromise === running) this.drainPromise = undefined;
-    }
+    await this.inboundDeliveries.drain(async (deliveryId) => await this.attemptInbound(deliveryId));
   }
 
-  private async attemptInbound(deliveryId: string): Promise<boolean> {
+  private async attemptInbound(deliveryId: string): Promise<InboundDeliveryAttempt> {
     const result = await this.inboundDeliveries.attempt(
       deliveryId,
       async (payload) => await this.forwardInbound(payload),
@@ -702,9 +689,8 @@ export class ManagedWhatsAppPeer extends DurableObject<ManagedWhatsAppPeerEnv> {
         { splitParagraphs: false },
       ),
     );
-    if (result.state !== "pending") return true;
-    await this.inboundDeliveries.arm(Date.now() + INBOUND_RETRY_DELAY_MS);
-    return false;
+    if (result.state === "pending") await this.inboundDeliveries.arm(Date.now() + INBOUND_RETRY_DELAY_MS);
+    return result;
   }
 
   /** A reaction on the person's tap; like the 👀, it is best effort and never retries the decision. */
@@ -789,7 +775,8 @@ export class ManagedWhatsAppPeer extends DurableObject<ManagedWhatsAppPeerEnv> {
     }
     const active = state.activeRoute;
     const route = active && !this.retirement.retired(active) && active.generation === payload.routeGeneration ? active : null;
-    if (route) await this.markRead(inbound.messageId, route);
+    // The Ship gets the message without waiting for Meta to take the receipt.
+    if (route) this.ctx.waitUntil(this.markRead(inbound.messageId, route));
     // A link's code, or the answer to moving, is the platform's to settle even once the route that
     // admitted it has changed, so a retry still finishes a connection that replaced that route.
     const link = await this.linkResponse(inbound, active?.generation ?? payload.routeGeneration);
@@ -1344,6 +1331,7 @@ export class ManagedWhatsAppPeer extends DurableObject<ManagedWhatsAppPeerEnv> {
   }
 
   private async markRead(messageId: string, route: ManagedWhatsAppPeerRoute): Promise<void> {
+    const release = this.retirement.start(route);
     try {
       await markWhatsAppMessageRead(this.accessToken(), this.phoneNumberId(), messageId, this.whatsAppFetch(route));
     } catch {
@@ -1351,7 +1339,7 @@ export class ManagedWhatsAppPeer extends DurableObject<ManagedWhatsAppPeerEnv> {
         component: "managed_whatsapp",
         event: "read_receipt_failed",
       }));
-    }
+    } finally { release(); }
   }
 
   /** Why this delivery may no longer go out on its captured route or pairing, or null when it may. */

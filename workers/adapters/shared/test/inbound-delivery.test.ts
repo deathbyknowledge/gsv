@@ -318,6 +318,54 @@ describe("InboundDeliveryLedger", () => {
     expect(storage.alarm.value).toBeNull();
   });
 
+  it("drains a delivery that arrives during a pass without waiting for a retry", async () => {
+    const pending = ledger(new MemoryStorage());
+    await pending.enqueueAndArm("first", { providerMessageId: "first" }, 100);
+    const attempted: string[] = [];
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const attempt = async (deliveryId: string) => await pending.attempt(deliveryId, async () => {
+      attempted.push(deliveryId);
+      if (deliveryId === "first") await held;
+      return { terminal: true };
+    });
+
+    const running = pending.drain(attempt);
+    await vi.waitFor(() => { expect(attempted).toEqual(["first"]); });
+    await pending.enqueueAndArm("second", { providerMessageId: "second" }, 100);
+    const joined = pending.drain(attempt);
+    release();
+    await Promise.all([running, joined]);
+
+    expect(attempted).toEqual(["first", "second"]);
+    await expect(pending.pendingIds()).resolves.toEqual([]);
+  });
+
+  it("ends a drain at a delivery that stays pending and keeps later ones in order", async () => {
+    const pending = ledger(new MemoryStorage());
+    await pending.enqueueAndArm("a-failing", { providerMessageId: "failing" }, 100);
+    const attempted: string[] = [];
+    let fails = true;
+    const attempt = async (deliveryId: string) => {
+      const result = await pending.attempt(deliveryId, async () => {
+        attempted.push(deliveryId);
+        return { terminal: !(fails && deliveryId === "a-failing") };
+      });
+      return result;
+    };
+
+    const running = pending.drain(attempt);
+    await pending.enqueueAndArm("b-later", { providerMessageId: "later" }, 100);
+    await Promise.all([running, pending.drain(attempt)]);
+    expect(new Set(attempted)).toEqual(new Set(["a-failing"]));
+    await expect(pending.pendingIds()).resolves.toEqual(["a-failing", "b-later"]);
+
+    fails = false;
+    attempted.length = 0;
+    await pending.drain(attempt);
+    expect(attempted).toEqual(["a-failing", "b-later"]);
+  });
+
   it("fences an active attempt when all pending handoffs are cleared", async () => {
     const storage = new MemoryStorage();
     const pending = ledger(storage);

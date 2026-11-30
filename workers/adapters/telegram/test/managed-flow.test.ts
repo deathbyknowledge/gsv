@@ -441,6 +441,18 @@ describe("managed Telegram clean-instance flow", () => {
       }));
     });
 
+    // A message that arrives during an earlier hand-off follows as soon as that one ends.
+    const handedOver = async () => (await gatewayCalls()).map((call) => call.args?.message?.text);
+    expect((await SELF.fetch(update(51, 51, "__held__"))).status).toBe(200);
+    await vi.waitFor(async () => { expect(await handedOver()).toContain("__held__"); });
+    expect((await SELF.fetch(update(52, 52, "right behind"))).status).toBe(200);
+    // Long enough for the second message's own wake-up to find the first still in progress.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(await handedOver()).not.toContain("right behind");
+    // SAFETY: The Cloudflare test environment declares GATEWAY as a Fetcher binding.
+    await (env.GATEWAY as Fetcher).fetch("https://gateway.test/release-held");
+    await vi.waitFor(async () => { expect(await handedOver()).toContain("right behind"); }, { timeout: 3_000 });
+
     expect((await SELF.fetch(update(5, 4, "__gateway_unavailable__"))).status).toBe(200);
     await vi.waitFor(async () => {
       expect(await gatewayCalls()).toContainEqual(expect.objectContaining({
