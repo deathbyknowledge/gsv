@@ -1746,6 +1746,60 @@ describe("media native commands", () => {
     })]);
   });
 
+  it("gives every AI command in one request its own inference identity", async () => {
+    const seen: string[] = [];
+    generateMock.mockImplementation(async (request: any) => {
+      seen.push(request.attribution.logicalRequestId);
+      return {
+        role: "assistant", content: [{ type: "text", text: "pong" }], api: "test", provider: "test", model: "test",
+        usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
+        stopReason: "stop", timestamp: Date.now(),
+      };
+    });
+    const run = async () => {
+      seen.length = 0;
+      const result = await handleShellExec(
+        {
+          input: [
+            "txt2img -o first.jpg one",
+            "txt2img -o second.jpg two",
+            "img2txt first.jpg",
+            "tts -o speech.mp3 hello",
+            "stt speech.mp3",
+            "llm one",
+            "llm two",
+          ].join(" && "),
+        },
+        {
+          ...makeContext({
+            capabilities: ["ai.image.generate", "ai.image.read", "ai.speech.create", "ai.transcription.create", "ai.text.generate"],
+            media: async (request, body) => {
+              await body?.cancel();
+              // The execution service refuses an identity it has already run.
+              if (seen.includes(request.logicalRequestId)) throw new Error("Inference request identity has already been used");
+              seen.push(request.logicalRequestId);
+              switch (request.kind) {
+                case "image-read": return { kind: request.kind, result: { text: "a picture", mode: "caption", provider: "workers-ai", model: "test-image-reader" } };
+                case "transcription": return { kind: request.kind, result: { text: "hello", provider: request.input.provider, model: request.input.model } };
+                case "speech": return { kind: request.kind, result: { mimeType: "audio/mpeg", size: 3, provider: request.input.provider, model: request.input.model, voice: request.input.voice, encoding: "mp3" }, body: new Response(new Uint8Array([4, 5, 6])).body! };
+                case "image-generate": return { kind: request.kind, result: { mimeType: "image/jpeg", size: 3, provider: request.input.provider, model: request.input.model }, body: new Response(new Uint8Array([1, 2, 3])).body! };
+              }
+            },
+          }),
+          requestId: "schedule:daily:1",
+        },
+      );
+      return { result, identities: [...seen] };
+    };
+
+    const first = await run();
+    expect(first.result).toMatchObject({ ok: true, exitCode: 0, stderr: "" });
+    expect(new Set(first.identities).size).toBe(7);
+
+    // A replayed request keeps its identities, so the execution service can still refuse it.
+    expect((await run()).identities).toEqual(first.identities);
+  });
+
   it("preserves generated image MIME through a subsequent read", async () => {
     const key = "home/sam/generated-jpeg.jpg";
     let imageReadInput: InferenceMediaRequest | undefined;

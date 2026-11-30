@@ -113,6 +113,8 @@ export type KernelContext = {
   /** Constrain dispatch to the target scope used for Process approval. */
   approvedTarget?: ProcessApprovalTarget;
   requestId?: string;
+  /** Numbers the model calls of a request that can make several, such as a shell command line. */
+  nextInferenceOrdinal?: () => number;
   requestSignal?: AbortSignal;
   callerOwnerUid?: number;
   /** The ledger of dispatched syscalls; absent only in contexts built for tests. */
