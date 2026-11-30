@@ -72,10 +72,26 @@ describe("reporting what became of an activated Ship", () => {
     const installationId = await activeShip(ships, "lifecycle-reset");
     const records = lifecycleRecords();
 
-    const reset = await ships.service.resetInstallation(installationId, { operationId: `operation_${crypto.randomUUID()}`, confirmHandle: "lifecycle-reset" });
+    const input = { operationId: `operation_${crypto.randomUUID()}`, confirmHandle: "lifecycle-reset" };
+    const reset = await ships.service.resetInstallation(installationId, input);
+    const repeated = await ships.service.resetInstallation(installationId, input);
 
     expect(reset.installation.installationId).not.toBe(installationId);
+    expect(repeated.installation.installationId).toBe(reset.installation.installationId);
     expect(records()).toEqual([reported(installationId, "installation.retired")]);
+  });
+
+  it("reports one suspension when two requests make the same change at once", async () => {
+    const ships = stack({ GSV_TELEMETRY_ENABLED: "1" });
+    const installationId = await activeShip(ships, "lifecycle-raced");
+    const records = lifecycleRecords();
+
+    await Promise.all([
+      ships.service.setInstallationState(installationId, "restricted"),
+      ships.service.setInstallationState(installationId, "restricted"),
+    ]);
+
+    expect(records()).toEqual([reported(installationId, "installation.restricted")]);
   });
 
   it("reports nothing when the deployment has telemetry off", async () => {

@@ -74,9 +74,7 @@ export class InstallationAdminService extends InstallationAdminStore {
    */
   override async setInstallationState(installationId: string, state: "active" | "restricted"): Promise<void> {
     // Repeating a change that already happened tells the PDS again but reports nothing again.
-    const before = (await this.getInstallation(installationId))?.state;
-    await super.setInstallationState(installationId, state);
-    if (before !== undefined && before !== state) {
+    if (await this.changeInstallationState(installationId, state)) {
       reportInstallationLifecycle(this.telemetry, installationId, state === "restricted" ? "installation.restricted" : "installation.unrestricted");
     }
     await followOnOpenNetwork(this.pds, installationId, state);
@@ -119,9 +117,10 @@ export class InstallationAdminService extends InstallationAdminStore {
     input: { operationId: string; confirmHandle: string },
   ): Promise<IssuedAdminInstallation> {
     const installationId = parseOpaqueId(installationIdValue, "installationId");
-    const reset = await this.resets.reset({ installationId, operationId: input.operationId, confirmHandle: input.confirmHandle });
     // The replacement is a new installation and reports its own activation, so the Ship it replaces is reported gone.
-    reportInstallationLifecycle(this.telemetry, reset.previousInstallationId, "installation.retired");
+    // Repeating the operation returns the same reset and reports nothing again.
+    const reset = await this.resets.reset({ installationId, operationId: input.operationId, confirmHandle: input.confirmHandle },
+      (created) => reportInstallationLifecycle(this.telemetry, created.previousInstallationId, "installation.retired"));
     // The retired Ship's public repository stops being served once the PDS follows.
     await followOnOpenNetwork(this.pds, reset.previousInstallationId, "retained");
     const onboarding = await this.onboarding.begin(reset.installationId);
