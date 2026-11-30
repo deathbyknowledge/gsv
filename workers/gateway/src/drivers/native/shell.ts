@@ -85,8 +85,10 @@ export async function handleShellExec(
     : controller.signal;
   const commandFence = new NativeCommandFence();
   const executionDeadlines = ctx.executionDeadlines ?? new ExecutionDeadlines();
+  let inferenceOrdinal = 0;
+  const nextInferenceOrdinal = () => ++inferenceOrdinal;
   const bash = createBash(
-    { ...ctx, requestSignal: signal, executionDeadlines },
+    { ...ctx, requestSignal: signal, executionDeadlines, nextInferenceOrdinal },
     identity,
     cwd,
     timeout,

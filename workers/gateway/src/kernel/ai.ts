@@ -404,16 +404,18 @@ async function inferenceAttribution(
   ctx: KernelContext,
 ): Promise<InferenceAttribution> {
   const process = principalOf(ctx)?.account;
+  const identity = [
+    "kernel",
+    ctx.installationId,
+    process?.uid ?? 0,
+    ctx.processId,
+    ctx.processRunId,
+    ctx.requestId ?? crypto.randomUUID(),
+  ];
+  if (ctx.nextInferenceOrdinal) identity.push(ctx.nextInferenceOrdinal());
   const attribution: InferenceAttribution = {
     installationId: ctx.installationId,
-    logicalRequestId: await inferenceLogicalRequestId([
-      "kernel",
-      ctx.installationId,
-      process?.uid ?? 0,
-      ctx.processId,
-      ctx.processRunId,
-      ctx.requestId ?? crypto.randomUUID(),
-    ]),
+    logicalRequestId: await inferenceLogicalRequestId(identity),
     actor: {
       localUid: process?.uid ?? 0,
     },
