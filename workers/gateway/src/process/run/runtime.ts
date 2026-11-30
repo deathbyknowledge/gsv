@@ -66,6 +66,7 @@ import type { DurableTask, DurableTaskOptions } from "../../shared/durable-tasks
 import { MANAGED_LIFECYCLE_RECHECK_MS, ManagedInstallationGate } from "../../installation/lifecycle";
 import GSV_DELEGATED_TASK_CONTEXT from "../../prompts/tasks/delegated.md";
 import { createContextProjection, parseContextProjection } from "../context";
+import type { ContextProjection } from "../context";
 import { deriveGenerationContextId } from "../context-message-metadata";
 import { SEND_TOOL, piToolParametersSchema } from "../internal/schemas";
 import { SendTextReader } from "../send-text-reader";
@@ -2352,6 +2353,18 @@ export class ProcessRun {
     }
   }
 
+  /** What an unreadable catalog keeps. Without a live epoch, the closed one still names the home skills last read. */
+  private lastObservedProjection(
+    state: RunTickContextState,
+  ): Pick<ContextProjection, "targets"> & Partial<Pick<ContextProjection, "skills">> {
+    const { epochs } = this.host.store;
+    const live = parseContextProjection(epochs.getLiveContextEpoch()?.observedProjection);
+    if (live) return live;
+    const targets = state.run.devices ?? [];
+    const closed = parseContextProjection(epochs.getLatestContextEpoch()?.observedProjection);
+    return closed ? { targets, skills: closed.skills } : { targets };
+  }
+
   async refreshRunTickContextEpoch(
     runId: string,
     state: RunTickContextState,
@@ -2360,13 +2373,10 @@ export class ProcessRun {
     const prefetched = state.contextSnapshot;
     delete state.contextSnapshot;
     const contextSnapshot = await (prefetched ?? this.host.settings.resolveAiContext(this.runAbortSignal(runId)));
-    const fallbackProjection =
-      parseContextProjection(this.host.store.epochs.getLiveContextEpoch()?.observedProjection) ??
-      { targets: state.run.devices ?? [] };
     const currentProjection = createContextProjection(
       contextSnapshot,
       new Date(),
-      fallbackProjection,
+      this.lastObservedProjection(state),
     );
     const projectedRun = this.host.mutateActiveRun(runId, (current) => ({
       ...current,

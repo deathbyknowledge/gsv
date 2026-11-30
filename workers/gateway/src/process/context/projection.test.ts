@@ -166,6 +166,33 @@ describe("context epoch projection", () => {
     expect(projection.skills.entries[0]).not.toBe(fallback.entries[0]);
   });
 
+  it("keeps the last observed home skills beside the built-ins when homes cannot be read", () => {
+    const now = new Date("2026-08-28T12:00:00Z");
+    const system = { kind: "system" as const, label: "system", writable: false };
+    const home = { kind: "home" as const, label: "user", writable: true };
+    const memory = { id: "memory", name: "memory", description: "Remember things", source: system };
+    const research = { id: "research", name: "research", description: "Gather sources", source: home };
+    const base = { targets: [], mcpServers: [], system: { timezone: "UTC" }, skillIndexMode: "summary" as const };
+    const observed = createContextProjection({ ...base, skillIndex: [memory, research] }, now);
+
+    const unread = createContextProjection({
+      ...base, skillIndex: [{ ...memory, description: "Remember more" }], skillIndexPartial: true,
+    }, now, observed);
+    expect(unread.skills.entries).toEqual([
+      { id: "memory", description: "Remember more" },
+      { id: "research", description: "Gather sources" },
+    ]);
+
+    const recovered = createContextProjection({ ...base, skillIndex: [memory] }, now, unread);
+    expect(recovered.skills.entries).toEqual([{ id: "memory", description: "Remember things" }]);
+
+    const first = createContextProjection({ ...base, skillIndex: [memory], skillIndexPartial: true }, now, { targets: [] });
+    expect(first.skills.entries).toEqual([{ id: "memory", description: "Remember things" }]);
+
+    const off = createContextProjection({ ...base, skillIndex: [], skillIndexMode: "off" }, now, observed);
+    expect(off.skills).toEqual({ mode: "off", entries: [] });
+  });
+
   it("retains targets through failed discovery and recovery but accepts a confirmed removal", () => {
     const now = new Date("2026-08-28T12:00:00Z");
     const snapshot = {

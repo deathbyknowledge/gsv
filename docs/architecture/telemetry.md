@@ -133,6 +133,11 @@ Kernel's private `email_sign_in_failure` KV record, bounded to 8,192
 characters. A refused code, or a Ship without email sign-in, records nothing,
 and neither the record nor the event includes the email.
 
+When a home's skills cannot be read for the prompt, Gateway emits
+`skills.index.failed` with a diagnostic ID, an allowed error type and the
+duration. The cause is logged under the same ID; the event never includes it, a
+path or a skill name. The prompt keeps the built-in skills, so the run continues.
+
 ripgit answers an error that escapes its Worker or a Repository object with
 `500` and a JSON body that names the failure kind, a fresh diagnostic ID and the
 cause, bounded to 1,024 bytes. It logs the whole cause as an error, and the same

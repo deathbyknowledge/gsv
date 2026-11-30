@@ -89,7 +89,16 @@ export async function collectPromptSkillIndex(
     includeNested: false,
     strictReads: true,
   });
-  return docs.map(({ id, name, description, source }) => ({ id, name, description, source }));
+  return docs.map(skillIndexEntry);
+}
+
+/** The prompt index without any home: the built-ins, which no home read can take away. */
+export async function collectSystemSkillIndex(): Promise<SkillIndexEntry[]> {
+  return buildSkillDocuments(await collectSystemSkillFiles({ includeNested: false })).map(skillIndexEntry);
+}
+
+function skillIndexEntry({ id, name, description, source }: SkillDocument): SkillIndexEntry {
+  return { id, name, description, source };
 }
 
 export async function collectKernelSkillDocuments(

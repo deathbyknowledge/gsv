@@ -147,10 +147,16 @@ function normalizeSkillProjection(
     };
   }
   const mode = normalizeSkillIndexMode(snapshot.skillIndexMode);
-  return {
-    mode,
-    entries: normalizeSkills(snapshot.skillIndex ?? [], mode),
-  };
+  const entries = normalizeSkills(snapshot.skillIndex ?? [], mode);
+  if (snapshot.skillIndexPartial && fallback) {
+    // Built-in names are reserved, so any other id the process last saw is a home's.
+    const read = new Set(entries.map((entry) => entry.id));
+    entries.push(...fallback.entries
+      .filter((entry) => !read.has(entry.id))
+      .map((entry) => ({ id: entry.id, description: mode === "summary" ? entry.description : "" })));
+    entries.sort((left, right) => left.id.localeCompare(right.id));
+  }
+  return { mode, entries };
 }
 
 function normalizeStringSet(values: string[]): string[] {
