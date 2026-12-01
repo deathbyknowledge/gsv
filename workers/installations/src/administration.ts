@@ -165,6 +165,14 @@ export class InstallationAdminStore {
     installationIdValue: string,
     state: "active" | "restricted",
   ): Promise<void> {
+    await this.changeInstallationState(installationIdValue, state);
+  }
+
+  /** Whether this call made the change, rather than finding it already made. */
+  protected async changeInstallationState(
+    installationIdValue: string,
+    state: "active" | "restricted",
+  ): Promise<boolean> {
     const installationId = parseOpaqueId(
       installationIdValue,
       "installationId",
@@ -175,7 +183,7 @@ export class InstallationAdminStore {
        SET state = ?
        WHERE id = ? AND state = ?`,
     ).bind(state, installationId, expectedState).run();
-    if ((result.meta.changes ?? 0) === 1) return;
+    if ((result.meta.changes ?? 0) === 1) return true;
 
     const current = await this.db.prepare(
       `SELECT state
@@ -184,7 +192,7 @@ export class InstallationAdminStore {
        LIMIT 1`,
     ).bind(installationId).first<{ state: InstallationState }>();
     if (!current) throw new Error("installation is unavailable");
-    if (current.state === state) return;
+    if (current.state === state) return false;
     throw new Error(
       `installation cannot transition from ${current.state} to ${state}`,
     );

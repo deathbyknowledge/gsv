@@ -221,7 +221,7 @@ export class AccountStore {
     operationId: string;
     confirmHandle: string;
     participants?: readonly string[];
-  }): Promise<InstallationResetReservation> {
+  }): Promise<InstallationResetReservation & { created: boolean }> {
     const previousInstallationId = parseOpaqueId(
       input.installationId,
       "installationId",
@@ -239,7 +239,7 @@ export class AccountStore {
       ) {
         throw new Error("operationId was already used for a different reset");
       }
-      return replay;
+      return { ...replay, created: false };
     }
 
     const previous = await this.db.prepare(
@@ -416,7 +416,7 @@ export class AccountStore {
       ) {
         throw new Error("installation reset was not committed completely");
       }
-      return committed;
+      return { ...committed, created: (results[1]?.meta.changes ?? 0) === 1 };
     }
     throw new Error("installation cannot be reset from its current state");
   }

@@ -11,14 +11,16 @@ export class InstallationResetCoordinator {
     private readonly participants: Readonly<Record<string, InstallationResetService>>,
   ) {}
 
+  /** `created` hears of a reset this call committed, before its participants prepare; a repeated operation is not one. */
   async reset(input: {
     installationId: string;
     operationId: string;
     confirmHandle: string;
-  }): Promise<InstallationResetReservation> {
+  }, created?: (reset: InstallationResetReservation) => void): Promise<InstallationResetReservation> {
     const reset = await this.accounts.resetInstallation({
       ...input, participants: Object.keys(this.participants),
     });
+    if (reset.created) created?.(reset);
     await this.prepare(reset);
     return reset;
   }

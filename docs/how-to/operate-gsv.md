@@ -295,6 +295,11 @@ sets the same state again: Accounts changes nothing, tells relays, and records
 the attempt in the audit log. Through the operator JSON API, send the same
 state again.
 
+With deployment telemetry enabled, Accounts reports a suspension, a
+reactivation, a reset and a deletion as product events, so a count of activated
+Ships can leave out the ones that are suspended or gone. A change made before
+your deployment had these events is not reported.
+
 ## Take down what a Ship publishes {#take-down-what-a-ship-publishes}
 
 When a Ship publishes something that breaks your rules, you can take down just
