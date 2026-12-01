@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   adapterDeliveryContextSchema,
+  adapterDisplayName,
   isAdapterAccountStatus,
   isAdapterConnectChallenge,
   isAdapterInboundResult,
@@ -47,6 +48,10 @@ test("validates an open-ended adapter service descriptor", () => {
     ...descriptor,
     id: "Matrix Plugin",
   }).success, false);
+});
+
+test("names each messenger as people know it", () => {
+  assert.deepEqual(["whatsapp", "telegram", "matrix"].map(adapterDisplayName), ["WhatsApp", "Telegram", "Matrix"]);
 });
 
 test("validates structured adapter delivery context", () => {
