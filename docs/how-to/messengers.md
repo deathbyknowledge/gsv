@@ -241,6 +241,10 @@ Availability depends on the operator's Meta account and the current terms for
 this use of the WhatsApp Business Platform. Ask your operator whether the
 service is offered for your number.
 
+An operator can limit WhatsApp to the countries it serves. Messages from other
+countries get no reply, and a Ship cannot send to them, even when the number was
+connected before. People there can use Telegram, email, or the Ship app instead.
+
 Meta restricts WhatsApp Business messaging across the borders of Brazil (+55)
 and Indonesia (+62). A Ship number registered elsewhere cannot message
 numbers in either country, and a number registered in one of
