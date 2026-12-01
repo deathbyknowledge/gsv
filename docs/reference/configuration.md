@@ -308,6 +308,17 @@ Top-level configuration values are strings; structured values such as the model 
 
 ## Operator presentation
 
+An operator can set `serviceNotice` in its public deployment presentation to
+announce a temporary service incident across sign-in, recovery, onboarding and
+the signed-in app. It has a stable incident `id`, plain-text `message`, optional
+language-keyed `translations`, and optional `unavailableAdapters` (for example,
+`["whatsapp"]`). Dismissing the notice is remembered for that browser tab across
+screens; a different incident ID shows a new notice. Dismissal does not enable
+an unavailable messenger. The UI disables new connection choices and pairing
+flows while retaining existing links and browser chat. This presentation setting
+does not stop adapter Workers or revoke their credentials. Clear `serviceNotice`
+when the incident ends to remove the notice and restore connection choices.
+
 Public domains and operator links are deployment configuration, separate from
 Kernel `sys.config` and personal preferences. `GSV_PUBLIC_CONFIG` supplies the
 operator name, handle domain, account origin, documentation, installer and legal

@@ -26,6 +26,12 @@ export type PublicDeploymentConfig = {
   signupUrl?: string;
   termsUrl?: string;
   privacyUrl?: string;
+  serviceNotice?: {
+    id: string;
+    message: string;
+    translations?: Record<string, string>;
+    unavailableAdapters?: string[];
+  };
 };
 
 export const deploymentPresentationSchema = z.object({
@@ -38,6 +44,12 @@ export const deploymentPresentationSchema = z.object({
   signupUrl: z.optional(url),
   termsUrl: z.optional(url),
   privacyUrl: z.optional(url),
+  serviceNotice: z.optional(z.object({
+    id: z.string().check(z.minLength(1), z.maxLength(128)),
+    message: z.string().check(z.minLength(1), z.maxLength(1000)),
+    translations: z.optional(z.record(z.string().check(z.maxLength(35)), z.string().check(z.minLength(1), z.maxLength(1000)))),
+    unavailableAdapters: z.optional(z.array(z.string().check(z.minLength(1), z.maxLength(64))).check(z.maxLength(16))),
+  })),
 }) satisfies z.ZodMiniType<PublicDeploymentConfig>;
 
 export const DEPLOYMENT_PRESENTATION_PATH = "/.well-known/gsv/deployment.json";

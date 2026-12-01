@@ -110,7 +110,7 @@
 .instrument-content {
   --instrument-bottom-padding: var(--instrument-safe-bottom);
   position: absolute;
-  inset: 0;
+  inset: var(--instrument-service-notice-height, 0px) 0 0;
   container-type: inline-size;
   container-name: instrument;
 }

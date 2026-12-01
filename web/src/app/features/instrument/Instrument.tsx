@@ -23,6 +23,7 @@ import { WireSync } from "./wire/WireSync";
 import { replaceLegacyChatPath, type MemoryPageRef } from "./shared/navigation";
 import { HelpContent, HELP_MANUAL_PAGE } from "./shared/HelpContent";
 import { InstrumentHeader } from "./shared/InstrumentHeader";
+import { ServiceNotice } from "./shared/ServiceNotice";
 import { FirstRun } from "./onboarding/FirstRun";
 import { shellShortcut } from "./shared/shellKeys";
 import { useDismissOnOutsideClick } from "./shared/useDismissOnOutsideClick";
@@ -228,6 +229,7 @@ function InstrumentReady({ initialPath, handsfreeDirty }: { initialPath: string;
       <InstrumentBackdrop />
       <WireSync />
       <div class="instrument-viewport">
+      <ServiceNotice />
       <div class="instrument-content">
       <HandsfreeStatus />
       <InstrumentHeader distance={distance} feedbackRequest={feedbackRequest} onNavigate={move} peopleWaiting={peopleActivity.conversations.length > 0 || peopleActivity.requests.length > 0}

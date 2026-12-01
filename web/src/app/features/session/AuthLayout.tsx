@@ -7,6 +7,7 @@ import { useInstrumentViewport } from "../instrument/shared/useInstrumentViewpor
 import { Wordmark } from "../instrument/shared/Wordmark";
 import { PlatformIdentity } from "../../services/platform/PlatformIdentity";
 import { AuthShip } from "./backgrounds/AuthShip";
+import { ServiceNotice } from "../instrument/shared/ServiceNotice";
 import { useT } from "../../i18n/locale";
 import "../../../styles/gsv-fonts.css";
 import "../instrument/instrument.css";
@@ -30,6 +31,8 @@ export function AuthScene({ children, setup = false, layout = "ship", homeHref, 
     <div ref={viewportRef} class={`instrument gsv-auth-surface gsv-auth-scene${layout === "welcome" ? " gsv-auth-scene-welcome" : ""}${theme === "light" ? " is-light" : ""}${setup ? " gsv-auth-surface-setup" : " gsv-auth-surface-login"}`}>
       <InstrumentBackdrop />
       <div class="instrument-viewport">
+        <ServiceNotice />
+        <div class="instrument-content">
         <header class="instrument-top gsv-auth-header">
           <div class="gsv-auth-identity">{homeHref ? <a href={homeHref} class="gsv-auth-home"><Wordmark /></a> : <Wordmark />}<PlatformIdentity /></div>
           <div class="gsv-auth-header-actions">
@@ -44,6 +47,7 @@ export function AuthScene({ children, setup = false, layout = "ship", homeHref, 
           <div class="gsv-auth-panels">
             <SharedAuthScene.Provider value>{children}</SharedAuthScene.Provider>
           </div>
+        </div>
         </div>
       </div>
     </div>

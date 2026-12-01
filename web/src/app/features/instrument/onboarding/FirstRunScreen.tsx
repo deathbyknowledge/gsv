@@ -14,6 +14,7 @@ import { loadMessengerConnections } from "../settings/messengerConnectionsServic
 import { MessengerCard } from "../settings/messengers/MessengerCard";
 import { MessengerSteps, type MessengerChoice } from "../settings/messengers/MessengerSteps";
 import { MessengerIcon } from "./MessengerIcon";
+import { messengerUnavailable } from "../../../services/deployment";
 
 const MESSENGERS: ReadonlyArray<{ id: MessengerChoice; name: string; sub: TextKey }> = [
   { id: "whatsapp", name: "WhatsApp", sub: "onboarding.surface.whatsappSub" },
@@ -52,12 +53,13 @@ export function FirstRunScreen({ ownerUid, completing, completeError, onComplete
     return adapter?.enabled === true && adapter.supportsPairing && adapter.canLink;
   });
   const busy = completing || !connected;
+  const available = offered.filter(({ id }) => !messengerUnavailable(id));
   const finish = () => { clearFirstRunMessenger(); void onComplete(); };
   const isLinked = (id: MessengerChoice) => connections.data?.links.some((link) => link.adapter === id) === true;
   const refreshLinks = () => { void connections.refetch(); };
 
   /* the hint stays until they choose, so a page the phone reloads behind the messenger is this one again */
-  const arrival = (connections.isPending ? MESSENGERS : offered).find(({ id }) => id === arrivedFrom);
+  const arrival = (connections.isPending ? MESSENGERS : offered).find(({ id }) => id === arrivedFrom && !messengerUnavailable(id));
   if (arrival) return <section class="first-run is-direct" aria-labelledby="first-run-title">
     <Surface level={2} class="first-run-direct">
       <MessengerIcon id={arrival.id} size={40} />
@@ -83,13 +85,14 @@ export function FirstRunScreen({ ownerUid, completing, completeError, onComplete
       </Alert>}
 
       {offered.length > 0 && <div class="first-run-cards">
-        {offered.map(({ id, name, sub }, index) => {
+        {offered.map(({ id, name, sub }) => {
           const linked = isLinked(id);
-          const expanded = open === id;
+          const unavailable = messengerUnavailable(id);
+          const expanded = !unavailable && open === id;
           return <MessengerCard key={id} id={id} name={name} sub={t(sub)} icon={<MessengerIcon id={id} size={24} />}
-            action={linked ? undefined : t("onboarding.surface.chatOn", { name })} primary={index === 0 && open === null}
-            status={linked && <Tag tone="online" dot label={t("onboarding.surface.connectedSub")} />}
-            expanded={expanded} disabled={busy} onToggle={() => setOpen(expanded ? null : id)}>
+            action={linked || unavailable ? undefined : t("onboarding.surface.chatOn", { name })} primary={!unavailable && available[0]?.id === id && open === null}
+            status={unavailable ? <Tag tone="warn" label={t("settings.unavailableOption", { value: name })} /> : linked && <Tag tone="online" dot label={t("onboarding.surface.connectedSub")} />}
+            expanded={expanded} disabled={busy || unavailable} onToggle={() => { if (!unavailable) setOpen(expanded ? null : id); }}>
             {expanded && <MessengerSteps adapter={id} name={name} linked={linked} disabled={busy} links={connections.data?.links}
               onRefreshLinks={refreshLinks} doneLabel={t("onboarding.surface.openChatHere")} onFinish={finish} />}
           </MessengerCard>;
@@ -99,7 +102,7 @@ export function FirstRunScreen({ ownerUid, completing, completeError, onComplete
 
       <div class="first-run-continue">
         {/* without a messenger to choose, the chat is the way on rather than a skip */}
-        {!connections.isPending && offered.length === 0
+        {!connections.isPending && available.length === 0
           ? <Button variant="primary" label={t("onboarding.surface.openChat")} disabled={busy} onClick={finish} />
           /* "here" is the client the first run is finishing in */
           : <Button variant="secondary" label={t("onboarding.surface.skip")} disabled={busy} onClick={finish} />}

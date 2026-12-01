@@ -19,6 +19,7 @@ import { canConfigure } from "./settingsModel";
 import { SettingsError, type SettingsSectionProps } from "./settingsShared";
 import { useT, type TextKey } from "../../../i18n/locale";
 import { PageHeading } from "../../../components/ui/PageHeading";
+import { messengerUnavailable } from "../../../services/deployment";
 
 const MESSENGERS: ReadonlyArray<{ id: ManagedMessengerId; name: string; blurb: TextKey }> = [
   { id: "whatsapp", name: "WhatsApp", blurb: "settings.messengers.whatsapp" },
@@ -69,7 +70,7 @@ export function MessengerConnections({ account, active }: Pick<SettingsSectionPr
     const requested = new URLSearchParams(window.location.search).get("messenger");
     const messenger = MESSENGERS.find((entry) => entry.id === requested)?.id;
     const adapter = connections.data?.adapters.find((entry) => entry.adapter === messenger);
-    if (messenger && messenger !== "slack" && messenger !== "discord" && adapter?.enabled && adapter.supportsPairing && adapter.canLink) {
+    if (messenger && !messengerUnavailable(messenger) && messenger !== "slack" && messenger !== "discord" && adapter?.enabled && adapter.supportsPairing && adapter.canLink) {
       setRemoving(null);
       setPairing(messenger);
     }
@@ -84,10 +85,11 @@ export function MessengerConnections({ account, active }: Pick<SettingsSectionPr
     {connections.data && MESSENGERS.map(({ id, name, blurb }) => {
       const adapter = connections.data.adapters.find((entry) => entry.adapter === id);
       const links = connections.data.links.filter((entry) => entry.adapter === id);
+      const unavailable = messengerUnavailable(id);
       const statuses = links.map((link) => messengerConnectionStatus(adapter, link.accountId));
       // The card names the worst state among its accounts.
-      const headline = (["needs-attention", "reconnect-needed", "connected"] as const).find((status) => statuses.includes(status)) ?? statuses[0];
-      const available = adapter?.enabled && adapter.supportsPairing;
+      const headline = unavailable ? "service-unavailable" : (["needs-attention", "reconnect-needed", "connected"] as const).find((status) => statuses.includes(status)) ?? statuses[0];
+      const available = !unavailable && adapter?.enabled && adapter.supportsPairing;
       const canPair = adapter?.canLink === true;
       const comingSoon = id === "slack" || id === "discord";
       const canConnect = !comingSoon && connected && canPair && available && !unlink.isPending;
@@ -96,14 +98,14 @@ export function MessengerConnections({ account, active }: Pick<SettingsSectionPr
         action={comingSoon ? undefined : links.length ? t("settings.messengers.connectAnother") : t("settings.messengers.connect", { name })}
         status={comingSoon
           ? <Tag boxed size="medium" tone="idle" label={t("settings.messengers.comingSoon")} />
-          : headline && <Tag tone={STATUS_TONES[headline]} dot label={t(STATUS_LABELS[headline])} />}
-        expanded={pairing === id} disabled={comingSoon || (pairing === id ? unlink.isPending : !canConnect)}
-        onToggle={() => { if (comingSoon) return; setRemoving(null); setPairing(pairing === id ? null : id); }}
+          : headline && <Tag tone={STATUS_TONES[headline]} dot label={unavailable ? t("settings.unavailableOption", { value: name }) : t(STATUS_LABELS[headline])} />}
+        expanded={!unavailable && pairing === id} disabled={unavailable || comingSoon || (pairing === id ? unlink.isPending : !canConnect)}
+        onToggle={() => { if (unavailable || comingSoon) return; setRemoving(null); setPairing(pairing === id ? null : id); }}
         details={(!available || !canPair || links.length > 0) && <>
           {!available && <p class="settings-muted">{t("settings.messengers.unavailable", { name })}</p>}
           {available && !canPair && <p class="settings-muted">{t("settings.messengers.cannotLink", { name })}</p>}
           {links.length > 0 && <ul class="settings-list settings-messenger-links">{links.map((link) => {
-          const status = messengerConnectionStatus(adapter, link.accountId);
+          const status = unavailable ? "service-unavailable" : messengerConnectionStatus(adapter, link.accountId);
           const error = adapter?.accounts.find((entry) => entry.accountId === link.accountId)?.error;
           const isRemoving = removing?.adapter === link.adapter && removing.accountId === link.accountId && removing.actorId === link.actorId;
           return <li key={JSON.stringify([link.accountId, link.actorId])}>
@@ -129,7 +131,7 @@ export function MessengerConnections({ account, active }: Pick<SettingsSectionPr
           </li>;
         })}</ul>}
         </>}>
-        {pairing === id && (fromLink
+        {!unavailable && pairing === id && (fromLink
           ? <MessengerSteps adapter={id} name={name} linked={false} disabled={!connected || !canPair || !available} links={connections.data.links}
             onRefreshLinks={() => { void connections.refetch(); }} doneLabel={t("settings.pairing.done")}
             onFinish={() => { setPairing(null); void refreshMessengerConnections(cache); }} />

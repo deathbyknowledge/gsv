@@ -36,7 +36,7 @@ const ROOTS = [
   { type: "ConnectedPeer", rust: "ConnectedPeer" },
   { type: "ConnectArgs", rust: "ConnectArgs", inline: { peer: "PeerInfo", auth: "AuthInfo" } },
   { type: "ConnectResult", rust: "ConnectResult", inline: { server: "ServerInfo" } },
-  { type: "PublicDeploymentConfig", rust: "PublicDeploymentConfig" },
+  { type: "PublicDeploymentConfig", rust: "PublicDeploymentConfig", inline: { serviceNotice: "ServiceNotice" } },
   { type: "ToolDefinition", rust: "ToolDefinition" },
 ];
 
@@ -178,6 +178,9 @@ function fieldType(property, fieldPath, inline, jsonName, nested) {
     case "array":
       return `Vec<${fieldType(property.items, fieldPath, inline, jsonName, nested)}>`;
     case "object": {
+      if (!property.properties && property.additionalProperties) {
+        return `std::collections::BTreeMap<String, ${fieldType(property.additionalProperties, fieldPath, inline, jsonName, nested)}>`;
+      }
       const rustName = inline[jsonName];
       if (!rustName) throw new Error(`${fieldPath} is an anonymous object without a Rust name`);
       nested.push({ rustName, definition: property, typePath: fieldPath });

@@ -12,6 +12,7 @@ import { useCodeCopy, useCodeCopyOutcome } from "../../shared/codeCopy";
 import { messengerLinkName } from "../messengerConnectionsService";
 import { LinkQrCode } from "./LinkQrCode";
 import { useMessengerLink } from "./useMessengerLink";
+import { messengerUnavailable, serviceNoticeText } from "../../../../services/deployment";
 import {
   whatsAppNumberFromChatUrl,
   whatsAppReachNotice,
@@ -47,8 +48,9 @@ export function MessengerSteps({ adapter, name, linked, disabled, direct = false
   const info = useConsoleAdapterPairingInfo(adapter);
   const create = useCreateConsoleAdapterPairingLink();
   const disconnect = useDisconnectConsoleAdapterPairing();
+  const unavailable = messengerUnavailable(adapter);
   const pairing = useMessengerLink({
-    adapterId: adapter, ready: !linked && !disabled && info.data?.configured === true, links, onRefreshLinks, create, disconnect,
+    adapterId: adapter, ready: !unavailable && !linked && !disabled && info.data?.configured === true, links, onRefreshLinks, create, disconnect,
   });
   // Opening the messenger moves the filled button on to what happens next.
   const [launched, setLaunched] = useState(false);
@@ -63,6 +65,11 @@ export function MessengerSteps({ adapter, name, linked, disabled, direct = false
   const copy = useCodeCopy(() => code, code);
   const copyLabel = useCodeCopyOutcome(copy.state) || t("settings.logs.copy");
   const open = t("settings.pairing.open", { name: name.toUpperCase() });
+
+  if (unavailable) return <div class="messenger-steps">
+    <Alert variant="warning" text={serviceNoticeText()} />
+    <Button variant="secondary" label={doneLabel} disabled={disabled} onClick={onFinish} />
+  </div>;
 
   // A connection already there needs no link; once the card makes one, only the finished connection it made counts.
   if ((linked && !pairing.started) || pairing.connected) {
