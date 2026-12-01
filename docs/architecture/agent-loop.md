@@ -116,7 +116,9 @@ name's layers in this order; see [Context Files](../reference/context-files.md).
 
 Skill discovery reads the read-only built-in skills, then the owning user's
 home `skills.d`, then the run-as agent's home `skills.d` when that account is
-distinct from the owner.
+distinct from the owner. The built-ins ship with the Gateway, so a home that
+cannot be read never hides them: the prompt keeps them beside the home skills
+the process last observed, including those of the epoch a compaction closed.
 The prompt uses a configurable compact skill index (`summary`, `names`, or
 `off`) and tells processes to start unfamiliar work with
 `man --search -- '<plain-language goal>'`. That live search returns exact next

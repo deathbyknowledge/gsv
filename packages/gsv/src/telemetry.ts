@@ -565,6 +565,14 @@ export const telemetryEventSchema = z.discriminatedUnion("name", [
     properties: z.strictObject({ diagnosticId: z.string().check(z.uuid()) }),
   }),
   z.strictObject({
+    stream: z.literal("operational"), name: z.literal("skills.index.failed"),
+    properties: z.strictObject({
+      diagnosticId: z.string().check(z.uuid()),
+      errorType: telemetryErrorTypeSchema,
+      durationMs: nonNegativeIntegerSchema,
+    }),
+  }),
+  z.strictObject({
     stream: z.literal("operational"), name: z.literal("account.signin.failed"),
     properties: z.strictObject({
       diagnosticId: z.string().check(z.uuid()),
@@ -706,6 +714,7 @@ export const telemetryEventSchema = z.discriminatedUnion("name", [
 export type TelemetryEventOwnership = Record<z.infer<typeof telemetryEventSchema>["name"], readonly z.infer<typeof telemetryComponentSchema>[]>;
 export const telemetryEventComponents = {
   "memory.review.admission.failed": ["gateway"],
+  "skills.index.failed": ["gateway"],
   "account.signin.failed": ["gateway"],
   "installation.setup.failed": ["gateway", "accounts"],
   "ripgit.request.failed": ["ripgit"],

@@ -7,6 +7,7 @@ import type { KernelContext } from "./context";
 import type { TargetRecord } from "./target-registry";
 import { OAuthStore, type OAuthAccountRecord } from "./oauth-store";
 import { ConfigStore } from "./config";
+import { BUILTIN_SKILL_NAMES } from "./sys/builtin-skills";
 import { ModelMetadataResolver } from "../inference/model-metadata";
 import { runWithRealKernelSql } from "../test-support/real-kernel-sql";
 import { handleSysOAuthDeviceStart, handleSysOAuthDevicePoll, handleSysOAuthForget, handleSysOAuthList } from "./sys/oauth";
@@ -828,31 +829,59 @@ describe("handleAiConfig", () => {
     }
   });
 
-  it("keeps context refresh usable when the skill catalog cannot be read", async () => {
+  it("keeps the built-in skills in the prompt index when a home cannot be read", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const telemetry = vi.spyOn(console, "log").mockImplementation(() => {});
     // SAFETY: fixture implements the single service-binding method used by RipgitClient.
     const ripgit = {
       fetch: vi.fn(async () => {
         throw new Error("ripgit temporarily unavailable");
       }),
     } as Fetcher;
+    const ctx = makeAiConfigContext({}, { ripgit });
+    ctx.env.GSV_TELEMETRY_ENABLED = true;
 
     try {
-      const result = await handleAiContext({}, makeAiConfigContext({}, { ripgit }));
+      const result = await handleAiContext({}, ctx);
 
       expect(result).toMatchObject({
         targets: [],
         mcpServers: [],
         skillIndexMode: "summary",
+        skillIndexPartial: true,
       });
-      expect(result).not.toHaveProperty("skillIndex");
+      expect(result.skillIndex?.map((entry) => entry.id)).toEqual([...BUILTIN_SKILL_NAMES].sort());
       expect(retireSeededSkillsMock).not.toHaveBeenCalled();
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining("failed to refresh skills.d index"),
-      );
+
+      const [message, diagnostics] = warn.mock.calls[0];
+      expect(message).toBe("[Prompt] failed to read home skills:");
+      expect(diagnostics).toMatchObject({ exceptionMessage: "ripgit temporarily unavailable" });
+      expect(telemetry).toHaveBeenCalledWith(expect.objectContaining({
+        installationId: TEST_INSTALLATION_ID,
+        event: {
+          stream: "operational",
+          name: "skills.index.failed",
+          properties: {
+            diagnosticId: diagnostics.diagnosticId,
+            errorType: "Error",
+            durationMs: expect.any(Number),
+          },
+        },
+      }));
     } finally {
       warn.mockRestore();
+      telemetry.mockRestore();
     }
+  });
+
+  it("leaves a fully read skill index unmarked", async () => {
+    // SAFETY: fixture implements the single service-binding method used by RipgitClient.
+    const ripgit = { fetch: vi.fn(async () => new Response("missing", { status: 404 })) } as Fetcher;
+
+    const result = await handleAiContext({}, makeAiConfigContext({}, { ripgit }));
+
+    expect(result.skillIndex?.map((entry) => entry.id)).toEqual([...BUILTIN_SKILL_NAMES].sort());
+    expect(result).not.toHaveProperty("skillIndexPartial");
   });
 
   it("skips built-in reconciliation and catalog reads when skill indexing is off", async () => {

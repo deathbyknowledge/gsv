@@ -96,11 +96,11 @@ import {
 } from "../inference/media-defaults";
 import { createMediaExecutor } from "../inference/media-client";
 import { isVectorImageMimeType } from "../inference/image-mime";
-import { collectPromptSkillIndex } from "./skills";
+import { collectPromptSkillIndex, collectSystemSkillIndex } from "./skills";
 import { retireSeededSkills } from "./sys/seeded-skills";
 import { retireSeededRoleContext, shippedRoleContext } from "./sys/shipped-context";
 import { readOwnerApprovalPolicy } from "./approval-policy";
-import { exceptionDiagnostics } from "@humansandmachines/gsv/telemetry";
+import { emitTelemetry, exceptionDiagnostics, telemetryErrorTypeSchema } from "@humansandmachines/gsv/telemetry";
 import { ensureSharedMemoryContext } from "./account-home";
 import { discoverVisibleTargets, gsvTargetImplementations, listAllVisibleTargets, targetCanHandle, targetToAiTarget } from "./targets";
 import {
@@ -214,14 +214,9 @@ export async function handleAiContext(
   const accountConfigUids = resolveAiConfigAccountUids(uid, owner);
   const resolveConfig = createAiConfigValueResolver(config, accountConfigUids);
   const skillIndexMode = normalizeSkillIndexMode(resolveConfig("skills/index_mode"));
-  const skillIndex = skillIndexMode === "off"
-    ? []
-    : await collectPromptSkillIndex(ctx).catch((error) => {
-        console.warn(
-          `[Prompt] failed to refresh skills.d index: ${error instanceof Error ? error.message : String(error)}`,
-        );
-        return undefined;
-      });
+  const skills = skillIndexMode === "off"
+    ? { skillIndex: [] }
+    : await resolvePromptSkillIndex(ctx);
   const canUseMcpTools = hasCapability(principalOf(ctx)?.calls ?? [], "sys.mcp.list")
     && hasCapability(principalOf(ctx)?.calls ?? [], "sys.mcp.call");
   const mcpUid = resolveCallerOwnerUid(ctx);
@@ -234,14 +229,41 @@ export async function handleAiContext(
       timezone: principalOf(ctx) ? ownerTimezone(config, resolveCallerOwnerUid(ctx)) : config.get("config/server/timezone") ?? "UTC",
       language: principalOf(ctx) ? config.get(`users/${resolveCallerOwnerUid(ctx)}/locale/language`) ?? undefined : undefined,
     },
+    ...skills,
     skillIndexMode,
     ship: shipAddress(ctx.installationIdentity, deploymentPresentation(ctx.env.GSV_PUBLIC_CONFIG).primaryDomain),
     mailbox: resolveContextMailbox(ctx),
   };
   if (roleContext) result.roleContext = roleContext;
   if (targetDiscovery.complete) result.targets = targetDiscovery.targets.map(targetToAiTarget);
-  if (skillIndex !== undefined) result.skillIndex = skillIndex;
   return result;
+}
+
+/** The prompt's skill index; an unreadable home leaves the built-ins and says so. */
+async function resolvePromptSkillIndex(
+  ctx: KernelContext,
+): Promise<Pick<AiContextResult, "skillIndex" | "skillIndexPartial">> {
+  const startedAt = Date.now();
+  try {
+    return { skillIndex: await collectPromptSkillIndex(ctx) };
+  } catch (error) {
+    const diagnosticId = crypto.randomUUID();
+    console.warn("[Prompt] failed to read home skills:", { diagnosticId, ...exceptionDiagnostics(error) });
+    emitTelemetry(ctx.env, {
+      installationId: ctx.installationId,
+      component: "gateway",
+      event: {
+        stream: "operational",
+        name: "skills.index.failed",
+        properties: {
+          diagnosticId,
+          errorType: telemetryErrorTypeSchema.safeParse(error instanceof Error ? error.name : undefined).data ?? "unknown",
+          durationMs: Math.max(0, Date.now() - startedAt),
+        },
+      },
+    });
+    return { skillIndex: await collectSystemSkillIndex(), skillIndexPartial: true };
+  }
 }
 
 /** The read-only context for the caller's account role, if it has one. */

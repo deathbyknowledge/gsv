@@ -2553,7 +2553,7 @@ type AiSyscalls = {
 
   "ai.context": {
     args: Empty;
-    result: { targets?: Array<{ id: string; implements: string[]; label?: string; description?: string; platform?: string }>; mcpServers: string[]; systemContextFiles?: Array<{ name: string; text: string }>; system: { timezone: string; language?: string }; skillIndex?: Array<{ id: string; name: string; description: string; source: { kind: "system" | "home"; label: string; writable: boolean } }>; skillIndexMode: "summary" | "names" | "off" }; ship: { handle: string; origin: string; domain: string } | null; mailbox: { address: string } | null };
+    result: { targets?: Array<{ id: string; implements: string[]; label?: string; description?: string; platform?: string }>; mcpServers: string[]; systemContextFiles?: Array<{ name: string; text: string }>; system: { timezone: string; language?: string }; skillIndex?: Array<{ id: string; name: string; description: string; source: { kind: "system" | "home"; label: string; writable: boolean } }>; skillIndexPartial?: true; skillIndexMode: "summary" | "names" | "off" }; ship: { handle: string; origin: string; domain: string } | null; mailbox: { address: string } | null };
   };
 
   "ai.text.generate": {
@@ -2567,7 +2567,9 @@ type AiSyscalls = {
 besides the model: reachable targets, ready MCP servers, system context files,
 the skill index, the Ship's address, and the managed mailbox. An omitted `targets` or `skillIndex` means that catalog
 could not be refreshed; Process retains its last observed projection. An empty
-array is an authoritative catalog with no entries. `ship` is the Ship's handle,
+array is an authoritative catalog with no entries. `skillIndexPartial` means a home
+could not be read: `skillIndex` then holds only the built-in skills, and Process
+keeps the home skills it last observed. `ship` is the Ship's handle,
 its address on the operator's primary domain (or its canonical origin when none is
 configured), and the domain every Ship's handle address shares; it is `null` for an
 installation without a handle. `mailbox` is the address the

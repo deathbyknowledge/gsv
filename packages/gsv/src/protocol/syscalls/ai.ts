@@ -41,6 +41,8 @@ export type AiContextResult = {
   };
   /** Omitted when the catalog could not be read; retain the last observed projection. */
   skillIndex?: AiSkillIndexEntry[];
+  /** Set when a home could not be read: `skillIndex` holds only the built-ins, so retain the last observed home skills. */
+  skillIndexPartial?: true;
   skillIndexMode: AiSkillIndexMode;
   /** This installation's handle and canonical address, or null when it has no hosted identity. */
   ship: AiContextShip | null;

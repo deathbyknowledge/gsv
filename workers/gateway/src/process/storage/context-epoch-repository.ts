@@ -20,6 +20,14 @@ export class ProcessContextEpochRepository {
     return row ? contextEpochFromRow(row) : null;
   }
 
+  /** The newest epoch, live or closed: what the process last observed before a compaction or reset. */
+  getLatestContextEpoch(): ContextEpochRecord | null {
+    const row = this.store.first<ContextEpochRow>(
+      "SELECT * FROM context_epochs ORDER BY created_at DESC, epoch_id DESC LIMIT 1",
+    );
+    return row ? contextEpochFromRow(row) : null;
+  }
+
   createContextEpoch(input: {
     id: string;
     generation: number;

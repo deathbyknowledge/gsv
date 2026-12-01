@@ -178,3 +178,80 @@ describe("Process target availability", () => {
     });
   });
 });
+
+describe("Process skill availability", () => {
+  it("starts the epoch after a compaction with the home skills it last observed", async () => {
+    const pid = "skill-availability-compaction";
+    const stub = await initProcess(pid, ROOT_IDENTITY, { register: false });
+    await runInProcess(stub, async (process) => {
+      process.kernel.kernelRpc = vi.fn(async (call: string) => {
+        const result = responsibilityKernelResult(call);
+        if (result) return result;
+        throw new Error(`unexpected Kernel call: ${call}`);
+      });
+      const changed = vi.spyOn(process.signals, "changed").mockResolvedValue(undefined);
+      const config = {
+        ...terminalTestConfig(pid),
+        generationTimeoutMs: 30_000,
+        capabilities: ["*"],
+        systemContextFiles: [],
+      };
+      const memory = {
+        id: "memory", name: "memory", description: "Remember things",
+        source: { kind: "system" as const, label: "system", writable: false },
+      };
+      const research = {
+        id: "research", name: "research", description: "Gather sources",
+        source: { kind: "home" as const, label: "user", writable: true },
+      };
+      const snapshot: AiContextResult = {
+        targets: [],
+        mcpServers: [],
+        systemContextFiles: [],
+        system: { timezone: "UTC" },
+        skillIndexMode: "summary",
+        skillIndex: [memory, research],
+        ship: null,
+        mailbox: null,
+      };
+      const state: RunTickContextState = {
+        run: {
+          runId: "skills-initial",
+          config,
+          devices: [],
+          mcpServers: [],
+          tools: [],
+          approvalPolicy: { default: "auto", rules: [] },
+        },
+        activeConfig: config,
+        tools: [],
+        workTools: [],
+        context: { systemPrompt: "", messages: [] },
+        contextState: null,
+        autoCompactionPressure: null,
+      };
+      process.runs.active = state.run;
+      const first = await process.history.ensureContextEpoch(
+        state.run.runId, state.run, config, snapshot, createContextProjection(snapshot),
+      );
+      expect(first.systemPrompt).toContain("<name>research</name>");
+      process.store.epochs.closeLiveContextEpoch("compaction", Date.now());
+      const refresh = vi.spyOn(process.settings, "resolveAiContext")
+        .mockResolvedValue({ ...snapshot, skillIndex: [memory], skillIndexPartial: true });
+
+      try {
+        state.run = { ...state.run, runId: "skills-next", systemPrompt: undefined };
+        process.runs.active = state.run;
+        await process.run.refreshRunTickContextEpoch(state.run.runId, state);
+
+        const live = process.store.epochs.getLiveContextEpoch();
+        expect(live.id).not.toBe(first.id);
+        expect(live.systemPrompt).toContain("<name>memory</name>");
+        expect(live.systemPrompt).toContain("<name>research</name>");
+      } finally {
+        refresh.mockRestore();
+        changed.mockRestore();
+      }
+    });
+  });
+});
