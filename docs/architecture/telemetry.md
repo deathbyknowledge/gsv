@@ -265,10 +265,7 @@ explicit country rather than geolocating their own export request.
   record is its state. A change that is repeated reports nothing again, and a
   Ship that was never activated reports nothing when it is retired. No reason,
   operator or deletion step is included. A reset's replacement is a new
-  installation with its own activation. An operator can report the present
-  state of every suspended, retired and erased Ship once, for changes that
-  happened before these events existed; an erased Ship is reported from the
-  deletion record that keeps its installation ID from being reused.
+  installation with its own activation.
 - Inference: logical terminal outcomes, cost/tokens, provider attempt failures,
   workload and failure stage, plus entitlement-refresh health.
 - Gateway, Inference and Accounts: correlated model-metadata lookup outcomes and

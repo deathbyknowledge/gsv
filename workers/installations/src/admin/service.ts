@@ -7,7 +7,7 @@ import { InstallationOnboardingStore, type IssuedInstallationOnboarding } from "
 import { InstallationResetCoordinator } from "../reset-preparation";
 import { AccountStore, type InstallationDataDeletionState } from "../store";
 import type { TelemetryEnvironment } from "@humansandmachines/gsv/telemetry";
-import { reportInstallationLifecycle, reportInstallationLifecycleBackfill, type InstallationLifecycleReport } from "../lifecycle-telemetry";
+import { reportInstallationLifecycle } from "../lifecycle-telemetry";
 
 export type IssuedAdminInstallation = {
   installation: AdminInstallation;
@@ -78,11 +78,6 @@ export class InstallationAdminService extends InstallationAdminStore {
       reportInstallationLifecycle(this.telemetry, installationId, state === "restricted" ? "installation.restricted" : "installation.unrestricted");
     }
     await followOnOpenNetwork(this.pds, installationId, state);
-  }
-
-  /** Reports the Ships that were suspended, retired or erased before those changes were reported as they happen. */
-  reportLifecycle(after?: string): Promise<InstallationLifecycleReport> {
-    return reportInstallationLifecycleBackfill(this.database, this.telemetry, after);
   }
 
   getUsernamePolicy(): Promise<UsernamePolicyLists> {

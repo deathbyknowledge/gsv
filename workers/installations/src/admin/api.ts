@@ -7,12 +7,11 @@ import { exceptionDiagnostics } from "@humansandmachines/gsv/telemetry";
 import { z } from "zod";
 
 const operatorReasonSchema = z.string().max(500).nullish();
-const lifecycleReportCursorSchema = z.string().max(200).optional();
 import { OpenNetworkFollowError, RESET_CONSEQUENCES, type InstallationAdminService } from "./service";
 
 type AdminService = Pick<InstallationAdminService,
   "listInstallations" | "getInstallation" | "create" | "reissueOnboarding" | "resetInstallation" | "setInstallationState"
-> & Partial<Pick<InstallationAdminService, "reportLifecycle">>;
+>;
 
 /** Installation API admission is shared by the reference Worker and operator overlays. */
 export class InstallationAdminApi {
@@ -28,22 +27,13 @@ export class InstallationAdminApi {
     const url = new URL(request.url);
     const collection = url.pathname === "/admin/api/installations";
     const route = /^\/admin\/api\/installations\/([^/]+)(?:\/(onboarding|lifecycle|reset|takedowns|takedowns\/restore))?$/.exec(url.pathname);
-    const lifecycleReport = url.pathname === "/admin/api/installation-lifecycle-report";
-    if (!collection && !route && !lifecycleReport) return null;
+    if (!collection && !route) return null;
     if (!await this.access.allows(request)) {
       return new Response("Forbidden", { status: 403, headers: noStoreHeaders({ "content-type": "text/plain; charset=utf-8" }) });
     }
     if (request.method !== "GET" && request.method !== "POST") return json({ error: "Not Found" }, 404);
     if (request.method === "POST" && !hasExpectedOrigin(request, this.origin)) return json({ error: "Forbidden" }, 403);
     try {
-      if (lifecycleReport) {
-        const report = this.service.reportLifecycle?.bind(this.service);
-        if (request.method !== "POST" || !report) return json({ error: "Not Found" }, 404);
-        const after = lifecycleReportCursorSchema.safeParse((await readJsonObject(request)).after);
-        if (!after.success) throw new Error("request after is invalid");
-        return json(await this.audited(request, { name: "telemetry.lifecycle.report" }, () => report(after.data),
-          (result) => ({ detail: { reported: String(result.reported) } })));
-      }
       if (collection) {
         if (request.method === "GET") return json(await this.service.listInstallations(readInstallationListQuery(url)));
         const body = await readJsonObject(request);
