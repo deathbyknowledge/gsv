@@ -1,3 +1,5 @@
+import { isWhatsAppUserId } from "./whatsapp-address";
+
 const E164_PATTERN = /^\+[1-9][0-9]{4,14}$/;
 const GRAPH_ID_PATTERN = /^[0-9]{1,32}$/;
 const VERIFY_TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,256}$/;
@@ -23,6 +25,7 @@ export type ManagedWhatsAppConfigEnv = ManagedWhatsAppTemplateEnv & {
   WHATSAPP_WEBHOOK_BASE_URL?: string;
   WHATSAPP_DISPLAY_NUMBER?: string;
   WHATSAPP_UNREACHABLE_CALLING_CODES?: string;
+  WHATSAPP_SUPPORTED_COUNTRIES?: string;
   /** Where someone without a Ship creates one; unlinked senders are pointed there. */
   GSV_SIGNUP_URL?: string;
 };
@@ -96,6 +99,28 @@ export function managedWhatsAppUnreachableCallingCodes(
   return WHATSAPP_CROSS_BORDER_COUNTRIES
     .filter(([code]) => !digits.startsWith(code))
     .map(([code]) => code);
+}
+
+const SUPPORTED_COUNTRY_PATTERN = /^[A-Z]{2}:[1-9][0-9]{0,2}$/;
+
+/**
+ * Whether the operator serves this person's country. `WHATSAPP_SUPPORTED_COUNTRIES` lists
+ * `country:calling code` pairs, such as `ES:34,PT:351`: a number is matched by its calling code
+ * and a user ID by its country. Unset serves everyone; a malformed list serves nobody.
+ */
+export function whatsAppCountrySupported(
+  env: Pick<ManagedWhatsAppConfigEnv, "WHATSAPP_SUPPORTED_COUNTRIES">,
+  address: string,
+): boolean {
+  const value = env.WHATSAPP_SUPPORTED_COUNTRIES?.trim();
+  if (!value) return true;
+  const entries = value.split(",").map((entry) => entry.trim());
+  if (!entries.every((entry) => SUPPORTED_COUNTRY_PATTERN.test(entry))) return false;
+  const byCountry = isWhatsAppUserId(address);
+  return entries.some((entry) => {
+    const [country, callingCode] = entry.split(":");
+    return address.startsWith(byCountry ? `${country}.` : callingCode);
+  });
 }
 
 /** The agent-facing sentence about who this number cannot reach; empty when it reaches everyone. */

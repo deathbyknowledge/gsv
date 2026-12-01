@@ -354,3 +354,16 @@ it("offers choices as reply buttons or a list that fits them word for word, and 
   const [sent] = await messages("34690218884");
   expect(sent?.body.template?.components[0]?.parameters[0]?.text).toBe(`${question} · 1. Morning person · 2. Night owl`);
 });
+
+it.each([
+  ["an open window", "96711111111", false],
+  ["a template", "96722222222", true],
+  ["a user ID", "YE.13491208655302741918", false],
+] as const)("sends nothing to a country the operator does not serve (%s)", async (_kind, actorId, closed) => {
+  const { peer, route, message } = await seed(actorId, closed);
+  using result = await peer.sendMessage(route.installationId, message);
+  expect(result).toMatchObject({ ok: false, error: expect.stringContaining("country") });
+  expect(result).not.toMatchObject({ retryable: true });
+  expect(result).not.toMatchObject({ ambiguous: true });
+  expect(await messages(actorId)).toEqual([]);
+});

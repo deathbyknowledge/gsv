@@ -142,6 +142,26 @@ describe("managed WhatsApp HTTP boundary", () => {
     expect(get).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["a number", notification()],
+    ["a user ID", userIdNotification()],
+  ])("drops %s from a country the operator does not serve before allocating Durable Object state", async (_kind, body) => {
+    const { env, get } = makeEnv({ WHATSAPP_SUPPORTED_COUNTRIES: "PT:351" });
+    const response = await handleManagedWhatsAppRequest(await webhookRequest(JSON.stringify(body)), env);
+    expect(response.status).toBe(200);
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it("delivers messages from the countries the operator serves", async () => {
+    const { env, idFromName } = makeEnv({ WHATSAPP_SUPPORTED_COUNTRIES: "ES:34,US:1" });
+    await handleManagedWhatsAppRequest(await webhookRequest(JSON.stringify(notification())), env);
+    await handleManagedWhatsAppRequest(await webhookRequest(JSON.stringify(userIdNotification())), env);
+    expect(idFromName.mock.calls).toEqual([
+      [expect.stringMatching(/^managed:34/)],
+      ["managed:US.13491208655302741918"],
+    ]);
+  });
+
   it("admits a user ID the allowlist knows by the number its peer was recorded as an alias of", async () => {
     const { env, idFromName, handleWebhook, aliasedAddress } = makeEnv({ WHATSAPP_ALLOWED_ACTOR_IDS: "34611111189" }, "34611111189");
     const response = await handleManagedWhatsAppRequest(

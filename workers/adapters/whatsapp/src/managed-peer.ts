@@ -59,7 +59,7 @@ import {
   type WhatsAppApprovalControls,
 } from "./whatsapp-approval";
 import { buildWhatsAppChoicesPayload, whatsAppChoicesControl } from "./whatsapp-choices";
-import { managedWhatsAppTemplate, type ManagedWhatsAppTemplateEnv } from "./managed-config";
+import { managedWhatsAppTemplate, whatsAppCountrySupported, type ManagedWhatsAppTemplateEnv } from "./managed-config";
 import {
   buildWhatsAppTemplatePayload,
   WHATSAPP_NO_TEMPLATE_ERROR,
@@ -136,6 +136,7 @@ import {
 } from "./whatsapp-webhook";
 
 export interface ManagedWhatsAppPeerEnv extends ManagedWhatsAppPairingEnv, ManagedWhatsAppTemplateEnv {
+  WHATSAPP_SUPPORTED_COUNTRIES?: string;
   GATEWAY: Fetcher & AdapterGatewayBinding & ManagedWhatsAppPairingEnv["GATEWAY"];
   MANAGED_WHATSAPP_PAIRING: DurableObjectNamespace<ManagedWhatsAppPairing>;
   ACCOUNTS: InstallationDirectoryService;
@@ -1421,6 +1422,7 @@ export class ManagedWhatsAppPeer extends DurableObject<ManagedWhatsAppPeerEnv> {
       } catch {
         issue = "WhatsApp route changed before delivery";
       }
+      if (!whatsAppCountrySupported(this.env, state.surfaceId)) issue ??= "WhatsApp is not available in this person's country";
       if (issue) throw new ManagedWhatsAppDeliveryError(issue, "permanent");
       const signal = owner ? this.retirement.signal(owner) : undefined;
       const request = { ...init, signal: signal && init?.signal ? AbortSignal.any([signal, init.signal]) : signal ?? init?.signal };

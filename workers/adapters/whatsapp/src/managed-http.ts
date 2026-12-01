@@ -2,6 +2,7 @@ import {
   managedWhatsAppConfigured,
   validManagedWhatsAppGraphId,
   validManagedWhatsAppVerifyToken,
+  whatsAppCountrySupported,
   type ManagedWhatsAppConfigEnv,
 } from "./managed-config";
 import { isWhatsAppAddress, isWhatsAppUserId } from "./whatsapp-address";
@@ -91,6 +92,7 @@ export async function handleManagedWhatsAppRequest(
   let rejected = 0;
   for (const event of normalized.events) {
     const sender = whatsAppEventActor(event);
+    if (!whatsAppCountrySupported(env, sender.surfaceId)) continue;
     try {
       if (allowlist && !await allowlisted(allowlist, sender, () => managedPeer(env, sender.surfaceId))) continue;
       await managedPeer(env, sender.surfaceId).handleWebhook(event);

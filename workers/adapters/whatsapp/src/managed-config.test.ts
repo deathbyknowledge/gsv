@@ -5,6 +5,7 @@ import {
   DEFAULT_WHATSAPP_TEMPLATE_NAME,
   managedWhatsAppTemplate,
   managedWhatsAppUnreachableCallingCodes,
+  whatsAppCountrySupported,
 } from "./managed-config";
 
 describe("managedWhatsAppUnreachableCallingCodes", () => {
@@ -53,5 +54,26 @@ describe("managedWhatsAppTemplate", () => {
     expect(managedWhatsAppTemplate({ WHATSAPP_TEMPLATE_NAME: "" })).toBeNull();
     expect(managedWhatsAppTemplate({ WHATSAPP_TEMPLATE_NAME: "Bad Name" })).toBeNull();
     expect(managedWhatsAppTemplate({ WHATSAPP_TEMPLATE_LANGUAGE: "english" })).toBeNull();
+  });
+});
+
+describe("managed WhatsApp supported countries", () => {
+  it("serves everyone until the operator names countries", () => {
+    expect(whatsAppCountrySupported({}, "96700000000")).toBe(true);
+    expect(whatsAppCountrySupported({ WHATSAPP_SUPPORTED_COUNTRIES: " " }, "YE.1234")).toBe(true);
+  });
+
+  it("matches a number by calling code and a user ID by country", () => {
+    const env = { WHATSAPP_SUPPORTED_COUNTRIES: "ES:34, PT:351" };
+    for (const address of ["34611111189", "351911111111", "ES.77777777777777777777", "PT.1"]) {
+      expect(whatsAppCountrySupported(env, address)).toBe(true);
+    }
+    for (const address of ["96700000000", "35311111111", "YE.1234", "", "ES", "es.1"]) {
+      expect(whatsAppCountrySupported(env, address)).toBe(false);
+    }
+  });
+
+  it.each(["ES", "ES:", "es:34", "ES:034", "ES:34;PT:351", "ES:34,nope", ","])("serves nobody when the list is malformed (%s)", (value) => {
+    expect(whatsAppCountrySupported({ WHATSAPP_SUPPORTED_COUNTRIES: value }, "34611111189")).toBe(false);
   });
 });

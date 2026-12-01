@@ -59,6 +59,7 @@
     ],
     "optionalVariables": [
       "WHATSAPP_UNREACHABLE_CALLING_CODES",
+      "WHATSAPP_SUPPORTED_COUNTRIES",
       "GSV_SIGNUP_URL"
     ]
   }
