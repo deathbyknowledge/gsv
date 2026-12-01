@@ -91,7 +91,7 @@ export function FirstRunScreen({ ownerUid, completing, completeError, onComplete
           const expanded = !unavailable && open === id;
           return <MessengerCard key={id} id={id} name={name} sub={t(sub)} icon={<MessengerIcon id={id} size={24} />}
             action={linked || unavailable ? undefined : t("onboarding.surface.chatOn", { name })} primary={!unavailable && available[0]?.id === id && open === null}
-            status={unavailable ? <Tag tone="warn" label={t("settings.messengers.status.serviceUnavailable")} /> : linked && <Tag tone="online" dot label={t("onboarding.surface.connectedSub")} />}
+            status={unavailable ? <Tag tone="warn" label={t("settings.unavailableOption", { value: name })} /> : linked && <Tag tone="online" dot label={t("onboarding.surface.connectedSub")} />}
             expanded={expanded} disabled={busy || unavailable} onToggle={() => { if (!unavailable) setOpen(expanded ? null : id); }}>
             {expanded && <MessengerSteps adapter={id} name={name} linked={linked} disabled={busy} links={connections.data?.links}
               onRefreshLinks={refreshLinks} doneLabel={t("onboarding.surface.openChatHere")} onFinish={finish} />}

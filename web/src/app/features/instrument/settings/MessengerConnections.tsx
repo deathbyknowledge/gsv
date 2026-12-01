@@ -98,7 +98,7 @@ export function MessengerConnections({ account, active }: Pick<SettingsSectionPr
         action={comingSoon ? undefined : links.length ? t("settings.messengers.connectAnother") : t("settings.messengers.connect", { name })}
         status={comingSoon
           ? <Tag boxed size="medium" tone="idle" label={t("settings.messengers.comingSoon")} />
-          : headline && <Tag tone={STATUS_TONES[headline]} dot label={t(STATUS_LABELS[headline])} />}
+          : headline && <Tag tone={STATUS_TONES[headline]} dot label={unavailable ? t("settings.unavailableOption", { value: name }) : t(STATUS_LABELS[headline])} />}
         expanded={!unavailable && pairing === id} disabled={unavailable || comingSoon || (pairing === id ? unlink.isPending : !canConnect)}
         onToggle={() => { if (unavailable || comingSoon) return; setRemoving(null); setPairing(pairing === id ? null : id); }}
         details={(!available || !canPair || links.length > 0) && <>
