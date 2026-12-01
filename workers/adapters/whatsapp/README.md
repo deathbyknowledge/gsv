@@ -165,6 +165,10 @@ The platform operator configures these Worker secrets and variables:
   follow from the display number's country, an empty value reports none once
   Meta has unlocked cross-border messaging for the account, and a malformed
   value keeps the default rule
+- `WHATSAPP_SUPPORTED_COUNTRIES` — optional comma-separated `country:calling
+  code` pairs, such as `ES:34,PT:351`. Messages from anyone else are dropped
+  without a reply and nothing is sent to them, including people who connected
+  before. Unset serves everyone, and a malformed value serves nobody
 - `WHATSAPP_TEMPLATE_NAME` — the notification template sent outside the 24-hour
   window; defaults to `gsv_message`, and an empty value switches templates off
 - `WHATSAPP_TEMPLATE_LANGUAGE` — that template's language code; defaults to `en`
