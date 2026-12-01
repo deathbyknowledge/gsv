@@ -1,0 +1,23 @@
+.instrument-service-notice {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--warn);
+  background: var(--bg-warn);
+  color: var(--text);
+  font: 0.875rem/1.5 var(--gsv-font-prose);
+  overflow-wrap: anywhere;
+}
+.instrument-service-notice > span { flex: 1; }
+.instrument.is-light .instrument-service-notice { background: #fff3dc; }
+.instrument .instrument-service-notice-dismiss {
+  flex: none;
+  min-width: 32px;
+  min-height: 32px;
+  margin: -5px -5px -5px 0;
+  font: 1.25rem/1 var(--gsv-font-prose);
+}
