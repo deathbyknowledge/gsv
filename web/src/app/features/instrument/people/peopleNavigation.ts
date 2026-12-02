@@ -64,7 +64,9 @@ export function usePeopleRoute() {
   const open = (change: Partial<PeopleRoute>) => {
     // A completed background send must not pull the reader away from another view.
     if (window.location.pathname !== "/people") return;
-    navigateApp(peoplePath({ ...retained.current, ...change }), change.contactId ? { state: LIST_BENEATH } : undefined);
+    // Only the conversation list is the list beneath; a conversation opened from a request, a contact or another conversation gets one inserted.
+    const fromList = retained.current.view === "inbox" && !retained.current.contactId;
+    navigateApp(peoplePath({ ...retained.current, ...change }), change.contactId && fromList ? { state: LIST_BENEATH } : undefined);
   };
   /** Leaving a conversation steps back to the list beneath it, so the back control and the system back gesture agree. */
   const back = () => {

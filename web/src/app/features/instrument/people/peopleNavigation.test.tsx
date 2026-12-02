@@ -86,6 +86,21 @@ describe("People destinations", () => {
     } finally { await root.unmount(); }
   });
 
+  it("puts the list beneath a conversation a phone opened from another People view", async () => {
+    const history = historyWindow("/people?view=requests&request=one", true);
+    const root = createTestRoot("People cross-view conversation");
+    let current: ReturnType<typeof usePeopleRoute> | undefined;
+    function Probe() { current = usePeopleRoute(); return null; }
+    try {
+      await root.render(<Probe />);
+      await act(() => current![1]({ view: "inbox", contactId: "first" }));
+      expect(history.path()).toBe("/people?contact=first");
+      expect(history.entries).toEqual(["https://ship.example/people?view=requests&request=one", "https://ship.example/people"]);
+      await act(() => current![2]());
+      expect(history.back).toHaveBeenCalledOnce();
+    } finally { await root.unmount(); }
+  });
+
   it("puts the list beneath a conversation a phone reached directly", async () => {
     const history = historyWindow("/people?contact=first", true);
     const root = createTestRoot("People direct conversation");
