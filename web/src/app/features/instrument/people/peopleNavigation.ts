@@ -77,9 +77,15 @@ export function usePeopleRoute() {
   // A phone shows one People pane at a time: a conversation reached from another view or a link gets its list beneath it.
   const { view, contactId } = retained.current;
   useLayoutEffect(() => {
-    if (location.pathname !== "/people" || view !== "inbox" || !contactId || listBeneath()
-      || !window.matchMedia?.("(max-width: 720px)").matches) return;
-    insertAppHistoryBeneath(peoplePath({ ...retained.current, contactId: null }), LIST_BENEATH);
+    if (location.pathname !== "/people" || view !== "inbox" || !contactId) return;
+    const phone = window.matchMedia?.("(max-width: 720px)");
+    const insert = () => {
+      if (phone?.matches && !listBeneath()) insertAppHistoryBeneath(peoplePath({ ...retained.current, contactId: null }), LIST_BENEATH);
+    };
+    insert();
+    // A window narrowed or rotated into the one-pane layout gets its list then.
+    phone?.addEventListener("change", insert);
+    return () => phone?.removeEventListener("change", insert);
   }, [location.pathname, location.revision, view, contactId]);
   return [retained.current, open, back] as const;
 }

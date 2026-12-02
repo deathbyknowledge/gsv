@@ -60,14 +60,15 @@ describe("People destinations", () => {
     const pushState = vi.fn((next: AppHistoryState, _unused: string, destination: string) => { state = next; entries.push(url.href); url = new URL(destination); });
     const replaceState = vi.fn((next: AppHistoryState, _unused: string, destination: string) => { state = next; url = new URL(destination); });
     const back = vi.fn();
+    const media = Object.assign(new EventTarget(), { matches: phone });
     vi.stubGlobal("document", {});
     vi.stubGlobal("window", {
       get location() { return url; }, history: { pushState, replaceState, back, get state() { return state; } },
-      matchMedia: () => ({ matches: phone }),
+      matchMedia: () => media,
       addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events),
       dispatchEvent: events.dispatchEvent.bind(events),
     });
-    return { entries, pushState, replaceState, back, path: () => `${url.pathname}${url.search}` };
+    return { entries, pushState, replaceState, back, media, path: () => `${url.pathname}${url.search}` };
   }
 
   it("steps back to the list a conversation was opened from, so the back control and the back gesture agree", async () => {
@@ -129,6 +130,25 @@ describe("People destinations", () => {
       expect(history.back).not.toHaveBeenCalled();
       expect(history.pushState).not.toHaveBeenCalled();
       expect(history.path()).toBe("/people");
+    } finally { await root.unmount(); }
+  });
+
+  it("puts the list beneath a directly reached conversation once the window narrows to a phone", async () => {
+    const history = historyWindow("/people?contact=first", false);
+    const root = createTestRoot("People narrowed");
+    let current: ReturnType<typeof usePeopleRoute> | undefined;
+    function Probe() { current = usePeopleRoute(); return null; }
+    try {
+      await root.render(<Probe />);
+      expect(history.pushState).not.toHaveBeenCalled();
+      history.media.matches = true;
+      await act(() => { history.media.dispatchEvent(new Event("change")); });
+      expect(history.entries).toEqual(["https://ship.example/people"]);
+      expect(history.path()).toBe("/people?contact=first");
+      await act(() => { history.media.dispatchEvent(new Event("change")); });
+      expect(history.pushState).toHaveBeenCalledTimes(1);
+      await act(() => current![2]());
+      expect(history.back).toHaveBeenCalledOnce();
     } finally { await root.unmount(); }
   });
 });
