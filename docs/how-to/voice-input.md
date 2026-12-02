@@ -10,6 +10,8 @@ more dictation, and **cancel** discards them.
 1. Open your Ship over HTTPS and go to Chat.
 2. Choose **record** in the action row below the prompt, beside the attachment
    and connection controls, and allow microphone access when your browser asks.
+   On a phone, record is the microphone button to the right of the prompt; it
+   becomes the send button once you have typed something.
 3. The prompt becomes a live waveform that responds to your voice. Speak, then
    choose **send** or press Enter to transcribe and send straight away. The
    transcript joins any text you had already typed and goes out as one message.
