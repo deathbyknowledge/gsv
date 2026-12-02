@@ -62,7 +62,7 @@ const defaultDependencies: ManagedTelegramDependencies = {
   useConfirmConsoleAdapterPairing: () => useConfirmConsoleAdapterPairing(),
 };
 
-const PLATFORM_NAMES = { telegram: "Telegram", slack: "Slack", discord: "Discord", whatsapp: "WhatsApp" } satisfies Record<ManagedMessengerId, string>;
+const PLATFORM_NAMES = { telegram: "Telegram", slack: "Slack", discord: "Discord", whatsapp: "WhatsApp", imessage: "iMessage" } satisfies Record<ManagedMessengerId, string>;
 
 const STEP_CONNECT = 0;
 const STEP_CONFIRM = 1;
@@ -84,8 +84,12 @@ export function ManagedWhatsAppOnboardingFlow({ dependencies = defaultDependenci
   return <ManagedMessengerOnboardingFlow adapterId="whatsapp" dependencies={dependencies} {...props} />;
 }
 
+export function ManagedIMessageOnboardingFlow({ dependencies = defaultDependencies, ...props }: ManagedTelegramOnboardingFlowProps): JSX.Element {
+  return <ManagedMessengerOnboardingFlow adapterId="imessage" dependencies={dependencies} {...props} />;
+}
+
 /**
- * A messenger connects the way its adapter says: from a link Ship makes (WhatsApp, Telegram), or by
+ * A messenger connects the way its adapter says: from a link Ship makes (WhatsApp, Telegram, iMessage), or by
  * installing the Ship app and pasting the code it sends. Until the adapter answers, the messengers
  * that connect from links show that flow, so it does not flash the other.
  */

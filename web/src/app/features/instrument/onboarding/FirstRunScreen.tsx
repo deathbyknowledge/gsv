@@ -20,6 +20,7 @@ import { messengerUnavailable } from "../../../services/deployment";
 const MESSENGERS: ReadonlyArray<{ id: MessengerChoice; name: string; sub: TextKey }> = [
   { id: "whatsapp", name: "WhatsApp", sub: "onboarding.surface.whatsappSub" },
   { id: "telegram", name: "Telegram", sub: "onboarding.surface.telegramSub" },
+  { id: "imessage", name: "iMessage", sub: "onboarding.surface.imessageSub" },
 ];
 
 type Props = {

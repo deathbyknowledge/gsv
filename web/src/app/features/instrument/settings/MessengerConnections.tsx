@@ -26,6 +26,7 @@ import { messengerUnavailable } from "../../../services/deployment";
 const MESSENGERS: ReadonlyArray<{ id: ManagedMessengerId; name: string; blurb: TextKey; optional?: true }> = [
   { id: "whatsapp", name: "WhatsApp", blurb: "settings.messengers.whatsapp" },
   { id: "telegram", name: "Telegram", blurb: "settings.messengers.telegram" },
+  { id: "imessage", name: "iMessage", blurb: "settings.messengers.imessage", optional: true },
   { id: "slack", name: "Slack", blurb: "settings.messengers.slack" },
   { id: "discord", name: "Discord", blurb: "settings.messengers.discord" },
 ];

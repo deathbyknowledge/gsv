@@ -15,7 +15,7 @@ import type { MessengerChoice } from "./messengerChat";
 import { MessengerSteps } from "./MessengerSteps";
 
 const CODES = ["ABCD-EFGH-JKLM", "NPQR-STUV-WXYZ"];
-const NAMES = { whatsapp: "WhatsApp", telegram: "Telegram" } satisfies Record<MessengerChoice, string>;
+const NAMES = { whatsapp: "WhatsApp", telegram: "Telegram", imessage: "iMessage" } satisfies Record<MessengerChoice, string>;
 
 let tree: ComponentChildren;
 let root: ReturnType<typeof createTestRoot> | null = null;
@@ -76,13 +76,15 @@ beforeEach(() => {
     const asked = z.object({ adapter: z.string() }).parse(args).adapter;
     if (call === "adapter.pair.info") return { data: { adapter: asked, accountId: "managed", configured: true, pairingLinks: true,
       setupUrl: `https://jessica.ship.space/chat/settings?section=messengers&messenger=${asked}`,
-      ...(asked === "whatsapp" ? { installUrl: "https://wa.me/31612345678", unreachableCallingCodes: [] } : { botUsername: "ShipBot" }) } };
+      ...(asked === "whatsapp" ? { installUrl: "https://wa.me/31612345678", unreachableCallingCodes: [] }
+        : asked === "imessage" ? { installUrl: "sms:+13055550100" } : { botUsername: "ShipBot" }) } };
     if (call === "adapter.pair.create") {
       const code = CODES[minted.length % CODES.length]!;
       const createdAt = Date.now();
       minted.push({ code, createdAt });
       const url = asked === "whatsapp"
         ? `https://wa.me/31612345678?text=${encodeURIComponent(`Connect my Ship ${code}`)}`
+        : asked === "imessage" ? `sms:+13055550100?&body=${encodeURIComponent(`Connect my Ship ${code}`)}`
         : `https://t.me/ShipBot?start=${code.replaceAll("-", "")}`;
       return { data: { adapter: asked, code, url, createdAt, expiresAt: createdAt + lifetime } };
     }
@@ -114,6 +116,21 @@ describe("messenger steps", () => {
     expect(button("OPEN WHATSAPP")?.props.variant).toBe("secondary");
     expect(steps()).toEqual([undefined, "step"]);
     expect(minted).toHaveLength(1);
+  });
+
+  it("opens Messages with the code filled in, asks for an iMessage, and leads back to the chat", async () => {
+    adapter = "imessage";
+    await mount();
+    await vi.waitFor(() => expect(button("OPEN IMESSAGE")?.props.href).toBe("sms:+13055550100?&body=Connect%20my%20Ship%20ABCD-EFGH-JKLM"));
+    expect(qr()?.props.url).toBe(button("OPEN IMESSAGE")?.props.href);
+    const text = collectText(tree);
+    expect(text).toContain("Messages opens on your iPhone with your one-time code in a message to Ship.");
+    expect(text).toContain("Scan this code with your phone's camera.");
+    expect(text).toContain("Send it as an iMessage. Ship doesn't answer texts sent as SMS.");
+    expect(text).toContain("You can also send ABCD-EFGH-JKLM to +13055550100 in iMessage.");
+    await reload([{ ...linkFrom(minted[0]!.createdAt + 5_000), actorId: "+14155550123", actorName: undefined, actorHandle: "+14•••••••23" }]);
+    expect(collectText(tree)).toContain("connected to +14•••••••23");
+    expect(button("OPEN IMESSAGE")?.props).toMatchObject({ href: "sms:+13055550100", variant: "primary" });
   });
 
   it("finishes on its own when the link's connection arrives, names the account, and leads back to WhatsApp", async () => {

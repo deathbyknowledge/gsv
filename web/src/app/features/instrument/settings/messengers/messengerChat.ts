@@ -3,10 +3,10 @@ import type { TextKey, Translate } from "../../../../i18n/locale";
 import { whatsAppNumberFromChatUrl } from "./whatsapp";
 
 /** The messengers that connect from a link Ship makes. */
-export type MessengerChoice = "whatsapp" | "telegram";
+export type MessengerChoice = "whatsapp" | "telegram" | "imessage";
 
 export function isMessengerChoice(adapter: string): adapter is MessengerChoice {
-  return adapter === "whatsapp" || adapter === "telegram";
+  return adapter === "whatsapp" || adapter === "telegram" || adapter === "imessage";
 }
 
 /** How one messenger is opened, what it calls the account people write to, and the words for both. */
@@ -45,6 +45,18 @@ export function messengerChat(
         press: "onboarding.surface.pressSend",
       };
     }
+    case "imessage": {
+      const number = imessageNumberFromChatUrl(linkUrl ?? info?.installUrl);
+      return {
+        url: number && `sms:${number}`,
+        destination: number || t("settings.pairing.shipNumber"),
+        title: "settings.pairing.messageNumberTitle",
+        start: "settings.pairing.linkMessagesStart",
+        press: "onboarding.surface.pressSend",
+        phoneOnly: true,
+        note: "settings.pairing.imessageOnly",
+      };
+    }
     case "telegram": {
       const bot = info?.botUsername?.replace(/^@/, "") ?? "";
       return {
@@ -55,6 +67,16 @@ export function messengerChat(
         press: "onboarding.surface.pressStart",
       };
     }
+  }
+}
+
+/** The operator's iMessage number in E.164, from an `sms:` link that opens Messages on it. */
+export function imessageNumberFromChatUrl(value: string | undefined): string {
+  try {
+    const url = new URL(value ?? "");
+    return url.protocol === "sms:" && /^\+[1-9][0-9]{6,14}$/.test(url.pathname) ? url.pathname : "";
+  } catch {
+    return "";
   }
 }
 

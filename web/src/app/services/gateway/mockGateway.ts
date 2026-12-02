@@ -1464,16 +1464,16 @@ function route(socket: MockSocket, id: string, call: string, args: JsonValue): s
       return respond(id, transcript);
     }
     /* Settings › Messengers: every messenger is deployed and unlinked, so each pairing flow can be looked at */
-    case "adapter.list": return respond(id, { adapters: ["telegram", "slack", "discord", "whatsapp"].map((adapter) => ({ adapter, available: true, enabled: true, canLink: true,
+    case "adapter.list": return respond(id, { adapters: ["telegram", "slack", "discord", "whatsapp", "imessage"].map((adapter) => ({ adapter, available: true, enabled: true, canLink: true,
       supportsConnect: true, supportsDisconnect: true, supportsSend: true, supportsStatus: false, supportsActivity: false, supportsPairing: true,
       /* A linked messenger reports its account as connected; disconnecting drops both. */
       accounts: messengerLinks.filter((link) => link.adapter === adapter).map((link) => ({ accountId: link.accountId, connected: true, authenticated: true })) })) });
     case "adapter.pair.info": {
       const { adapter } = z.object({ adapter: z.string() }).parse(args);
-      const fromLinks = adapter === "whatsapp" || adapter === "telegram";
+      const fromLinks = adapter === "whatsapp" || adapter === "telegram" || adapter === "imessage";
       return respond(id, { adapter, accountId: `mock-${adapter}`, configured: true,
         ...(fromLinks ? { pairingLinks: true, setupUrl: `${window.location.origin}/chat/settings?section=messengers&messenger=${adapter}` } : undefined),
-        ...(adapter === "whatsapp" ? { installUrl: "https://wa.me/31612345678", unreachableCallingCodes: ["55", "62"] } : adapter === "telegram" ? { botUsername: "ShipMockBot" } : { installUrl: "https://example.invalid/install" }) });
+        ...(adapter === "whatsapp" ? { installUrl: "https://wa.me/31612345678", unreachableCallingCodes: ["55", "62"] } : adapter === "telegram" ? { botUsername: "ShipMockBot" } : adapter === "imessage" ? { installUrl: "sms:+13055550100" } : { installUrl: "https://example.invalid/install" }) });
     }
     case "adapter.pair.create": {
       const { adapter } = z.object({ adapter: z.string() }).parse(args);
@@ -1481,6 +1481,7 @@ function route(socket: MockSocket, id: string, call: string, args: JsonValue): s
       const createdAt = Date.now();
       const words = encodeURIComponent(`Connect my Ship ${code.replace(/(.{4})(?=.)/g, "$1-")}`);
       const url = adapter === "whatsapp" ? `https://wa.me/31612345678?text=${words}`
+        : adapter === "imessage" ? `sms:+13055550100?&body=${words}`
         : `https://t.me/ShipMockBot?start=${code}`;
       // Opening this link stands in for sending its message, without leaving for the real messenger:
       // a moment later the Kernel announces the new connection.
@@ -1490,8 +1491,8 @@ function route(socket: MockSocket, id: string, call: string, args: JsonValue): s
         document.removeEventListener("click", send, true);
         window.setTimeout(() => {
           messengerLinks = messengerLinks.filter((link) => link.adapter !== adapter);
-          messengerLinks.push({ adapter, accountId: `mock-${adapter}`, actorId: adapter === "whatsapp" ? "31612345678" : "351913787780", uid: OWNER.uid, linkedByUid: OWNER.uid,
-            createdAt: Date.now(), linkedAt: Date.now(), actorName: "Esteve", actorHandle: adapter === "whatsapp" ? "+31•••••••78" : adapter === "telegram" ? "@esteve" : undefined });
+          messengerLinks.push({ adapter, accountId: `mock-${adapter}`, actorId: adapter === "whatsapp" ? "31612345678" : adapter === "imessage" ? "+14155550123" : "351913787780", uid: OWNER.uid, linkedByUid: OWNER.uid,
+            createdAt: Date.now(), linkedAt: Date.now(), actorName: "Esteve", actorHandle: adapter === "whatsapp" ? "+31•••••••78" : adapter === "telegram" ? "@esteve" : adapter === "imessage" ? "+14•••••••23" : undefined });
           broadcast("adapter.status", { adapter, accountId: `mock-${adapter}` });
         }, 2_000);
       };
