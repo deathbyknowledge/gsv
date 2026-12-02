@@ -78,14 +78,17 @@ export function usePeopleRoute() {
   const { view, contactId } = retained.current;
   useLayoutEffect(() => {
     if (location.pathname !== "/people" || view !== "inbox" || !contactId) return;
-    const phone = window.matchMedia?.("(max-width: 720px)");
+    // The one-pane layout follows the instrument container's width, as the stylesheet's container queries do.
+    const container = document.querySelector(".instrument-content");
+    if (!container) return;
     const insert = () => {
-      if (phone?.matches && !listBeneath()) insertAppHistoryBeneath(peoplePath({ ...retained.current, contactId: null }), LIST_BENEATH);
+      if (container.clientWidth <= 720 && !listBeneath()) insertAppHistoryBeneath(peoplePath({ ...retained.current, contactId: null }), LIST_BENEATH);
     };
     insert();
     // A window narrowed or rotated into the one-pane layout gets its list then.
-    phone?.addEventListener("change", insert);
-    return () => phone?.removeEventListener("change", insert);
+    const observer = new ResizeObserver(insert);
+    observer.observe(container);
+    return () => observer.disconnect();
   }, [location.pathname, location.revision, view, contactId]);
   return [retained.current, open, back] as const;
 }

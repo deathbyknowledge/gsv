@@ -26,7 +26,7 @@ describe("People destinations", () => {
     let state: AppHistoryState | null = null;
     const pushState = vi.fn((next: AppHistoryState, _unused: string, destination: string) => { state = next; url = new URL(destination); });
     const replaceState = vi.fn((next: AppHistoryState, _unused: string, destination: string) => { state = next; url = new URL(destination); });
-    vi.stubGlobal("document", {});
+    vi.stubGlobal("document", { querySelector: () => null });
     vi.stubGlobal("window", {
       get location() { return url; }, history: { pushState, replaceState, get state() { return state; } },
       addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events),
@@ -60,15 +60,16 @@ describe("People destinations", () => {
     const pushState = vi.fn((next: AppHistoryState, _unused: string, destination: string) => { state = next; entries.push(url.href); url = new URL(destination); });
     const replaceState = vi.fn((next: AppHistoryState, _unused: string, destination: string) => { state = next; url = new URL(destination); });
     const back = vi.fn();
-    const media = Object.assign(new EventTarget(), { matches: phone });
-    vi.stubGlobal("document", {});
+    const container = { clientWidth: phone ? 375 : 1024 };
+    let resized = () => {};
+    vi.stubGlobal("document", { querySelector: () => container });
+    vi.stubGlobal("ResizeObserver", class { constructor(changed: () => void) { resized = changed; } observe() {} disconnect() {} });
     vi.stubGlobal("window", {
       get location() { return url; }, history: { pushState, replaceState, back, get state() { return state; } },
-      matchMedia: () => media,
       addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events),
       dispatchEvent: events.dispatchEvent.bind(events),
     });
-    return { entries, pushState, replaceState, back, media, path: () => `${url.pathname}${url.search}` };
+    return { entries, pushState, replaceState, back, resize: (width: number) => { container.clientWidth = width; resized(); }, path: () => `${url.pathname}${url.search}` };
   }
 
   it("steps back to the list a conversation was opened from, so the back control and the back gesture agree", async () => {
@@ -133,7 +134,7 @@ describe("People destinations", () => {
     } finally { await root.unmount(); }
   });
 
-  it("puts the list beneath a directly reached conversation once the window narrows to a phone", async () => {
+  it("puts the list beneath a directly reached conversation once the instrument narrows to one pane", async () => {
     const history = historyWindow("/people?contact=first", false);
     const root = createTestRoot("People narrowed");
     let current: ReturnType<typeof usePeopleRoute> | undefined;
@@ -141,11 +142,10 @@ describe("People destinations", () => {
     try {
       await root.render(<Probe />);
       expect(history.pushState).not.toHaveBeenCalled();
-      history.media.matches = true;
-      await act(() => { history.media.dispatchEvent(new Event("change")); });
+      await act(() => history.resize(700));
       expect(history.entries).toEqual(["https://ship.example/people"]);
       expect(history.path()).toBe("/people?contact=first");
-      await act(() => { history.media.dispatchEvent(new Event("change")); });
+      await act(() => history.resize(600));
       expect(history.pushState).toHaveBeenCalledTimes(1);
       await act(() => current![2]());
       expect(history.back).toHaveBeenCalledOnce();
