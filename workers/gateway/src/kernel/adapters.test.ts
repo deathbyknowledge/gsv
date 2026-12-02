@@ -5481,6 +5481,22 @@ describe("managed adapter pairing", () => {
       });
     });
 
+    it("takes a link that opens Messages on a number, and nothing a browser would run", async () => {
+      await runWithRealKernelSql(async (sql) => {
+        const service = pairingService(whatsappCandidate, route, "whatsapp", true);
+        const { ctx } = linkContext(sql, service);
+        service.adapterPairingLink.mockImplementationOnce(async (_installation: { installationId: string }, input: { code: string }) => ({
+          url: `sms:+13055550100?&body=Connect%20my%20Ship%20${input.code}`,
+        }));
+        const created = await handleAdapterPairCreate({ adapter: "whatsapp" }, ctx);
+        expect(created.url).toBe(`sms:+13055550100?&body=Connect%20my%20Ship%20${created.code.replaceAll("-", "")}`);
+        for (const url of ["javascript:alert(1)", "sms:ship?&body=hi", "sms:+13055550100,+13055550101", "data:text/html,hi"]) {
+          service.adapterPairingLink.mockResolvedValueOnce({ url });
+          await expect(handleAdapterPairCreate({ adapter: "whatsapp" }, ctx)).rejects.toThrow("Adapter returned an invalid pairing link");
+        }
+      });
+    });
+
     it("lets only the person mint a link; their process sends them the setup page instead", async () => {
       await runWithRealKernelSql(async (sql) => {
         const service = pairingService(whatsappCandidate, route, "whatsapp", true);

@@ -590,7 +590,10 @@ export type AdapterPairingLinkInput = {
 };
 
 export type AdapterPairingLink = {
-  /** Opens the messenger with the code ready to send to the platform account. */
+  /**
+   * Opens the messenger with the code ready to send to the platform account: an `https:` address,
+   * or an `sms:` link to one number in E.164 for a messenger only Messages opens.
+   */
   url: string;
 };
 
