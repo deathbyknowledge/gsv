@@ -14,6 +14,7 @@ import type { ContactDraft } from "./useContactDrafts";
 import { useConversationReadPosition } from "./useConversationReadPosition";
 import { useContactHistory } from "./useContactHistory";
 import { MessageDelivery } from "./MessageDelivery";
+import { LINE_ICONS, LineIcon } from "../shared/lineIcons";
 import { PromptLine } from "../shared/PromptLine";
 import { useT } from "../../../i18n/locale";
 import "../shared/senderBadge.css";
@@ -146,9 +147,10 @@ export function ContactConversation({ contact, account, draft, onDraft, onSend, 
           onInput={(text) => onDraft({ text, error: null, status: null })} onFiles={addFiles}
           onKeyIntercept={(event) => { if (event.key === "Enter" && !event.shiftKey && event.repeat) { event.preventDefault(); return true; } return false; }}
           onSubmit={() => { send(); return false; }} />
-        {(draft.text.length > 0 || draft.media.length > 0) && <button class="zen-submit" type="button"
+        {(draft.text.length > 0 || draft.media.length > 0) && <button class="zen-submit" type="button" aria-label={t("people.composer.send")}
           onPointerDown={(event) => { if (event.currentTarget.parentElement?.contains(document.activeElement)) event.preventDefault(); }}
-          disabled={disabled || sendingFull || tooLong || (!draft.text.trim() && !draft.media.length)} onClick={send}>{t("people.composer.send")}</button>}
+          disabled={disabled || sendingFull || tooLong || (!draft.text.trim() && !draft.media.length)} onClick={send}>
+          <LineIcon path={LINE_ICONS.send} size={22} /><span>{t("people.composer.send")}</span></button>}
       </div>
       <div class="zen-compose-actions people-composer-actions">
         <button class="zen-attach" type="button" aria-label={t("people.composer.attach")} title={t("people.composer.attach")} disabled={disabled} onClick={() => fileInput.current?.click()}>+</button>

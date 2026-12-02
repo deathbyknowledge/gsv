@@ -3,7 +3,7 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, u
 import type { JSX } from "preact";
 import { useViewActive } from "../../../services/navigation/ViewActivity";
 import { useT } from "../../../i18n/locale";
-import { insertsNewline } from "./enterToSend";
+import { entersToSend, insertsNewline, touchKeyboard } from "./enterToSend";
 
 export type PromptPlace = {
   id: string;
@@ -272,8 +272,7 @@ export const PromptLine = forwardRef<PromptLineHandle, PromptLineProps>(function
     if (!input || event.isComposing) return;
     if (onKeyIntercept?.(event, input.value)) return;
     if (insertsNewline(event, input)) return;
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
+    if (entersToSend(event)) {
       void send();
       return;
     }
@@ -313,7 +312,7 @@ export const PromptLine = forwardRef<PromptLineHandle, PromptLineProps>(function
           rows={1}
           placeholder={placeholder}
           aria-label={ariaLabel ?? t("shell.prompt.label")}
-          enterkeyhint="send"
+          enterkeyhint={touchKeyboard() ? "enter" : "send"}
           spellcheck={false}
           disabled={disabled}
           onKeyDown={onKeyDown}

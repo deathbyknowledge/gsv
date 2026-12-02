@@ -51,4 +51,69 @@ describe("People destinations", () => {
       expect(pushState).toHaveBeenCalledTimes(1);
     } finally { await root.unmount(); }
   });
+
+  function historyWindow(start: string, phone: boolean) {
+    let url = new URL(start, "https://ship.example");
+    const events = new EventTarget();
+    let state: AppHistoryState | null = null;
+    const entries: string[] = [];
+    const pushState = vi.fn((next: AppHistoryState, _unused: string, destination: string) => { state = next; entries.push(url.href); url = new URL(destination); });
+    const replaceState = vi.fn((next: AppHistoryState, _unused: string, destination: string) => { state = next; url = new URL(destination); });
+    const back = vi.fn();
+    vi.stubGlobal("document", {});
+    vi.stubGlobal("window", {
+      get location() { return url; }, history: { pushState, replaceState, back, get state() { return state; } },
+      matchMedia: () => ({ matches: phone }),
+      addEventListener: events.addEventListener.bind(events), removeEventListener: events.removeEventListener.bind(events),
+      dispatchEvent: events.dispatchEvent.bind(events),
+    });
+    return { entries, pushState, replaceState, back, path: () => `${url.pathname}${url.search}` };
+  }
+
+  it("steps back to the list a conversation was opened from, so the back control and the back gesture agree", async () => {
+    const history = historyWindow("/people", true);
+    const root = createTestRoot("People back");
+    let current: ReturnType<typeof usePeopleRoute> | undefined;
+    function Probe() { current = usePeopleRoute(); return null; }
+    try {
+      await root.render(<Probe />);
+      await act(() => current![1]({ contactId: "first" }));
+      expect(history.path()).toBe("/people?contact=first");
+      expect(history.entries).toEqual(["https://ship.example/people"]);
+      await act(() => current![2]());
+      expect(history.back).toHaveBeenCalledOnce();
+      expect(history.pushState).toHaveBeenCalledTimes(1);
+    } finally { await root.unmount(); }
+  });
+
+  it("puts the list beneath a conversation a phone reached directly", async () => {
+    const history = historyWindow("/people?contact=first", true);
+    const root = createTestRoot("People direct conversation");
+    let current: ReturnType<typeof usePeopleRoute> | undefined;
+    function Probe() { current = usePeopleRoute(); return null; }
+    try {
+      await root.render(<Probe />);
+      expect(history.entries).toEqual(["https://ship.example/people"]);
+      expect(history.path()).toBe("/people?contact=first");
+      expect(current![0].contactId).toBe("first");
+      await act(() => current![2]());
+      expect(history.back).toHaveBeenCalledOnce();
+      expect(history.pushState).toHaveBeenCalledTimes(1);
+    } finally { await root.unmount(); }
+  });
+
+  it("replaces a directly reached conversation with its list on a wide screen, without adding history", async () => {
+    const history = historyWindow("/people?contact=first", false);
+    const root = createTestRoot("People wide back");
+    let current: ReturnType<typeof usePeopleRoute> | undefined;
+    function Probe() { current = usePeopleRoute(); return null; }
+    try {
+      await root.render(<Probe />);
+      expect(history.pushState).not.toHaveBeenCalled();
+      await act(() => current![2]());
+      expect(history.back).not.toHaveBeenCalled();
+      expect(history.pushState).not.toHaveBeenCalled();
+      expect(history.path()).toBe("/people");
+    } finally { await root.unmount(); }
+  });
 });

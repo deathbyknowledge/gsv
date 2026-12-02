@@ -15,6 +15,7 @@ import { canConfigure } from "../settings/settingsModel";
 import { INSTRUMENT_CONTACTS_KEY as CONTACTS_KEY } from "../wire/queryKeys";
 import { PEOPLE_IDEAS } from "./PeopleWelcome";
 import { handleLabel } from "./peopleModel";
+import { LINE_ICONS, LineIcon } from "../shared/lineIcons";
 import { useDismissOnOutsideClick } from "../shared/useDismissOnOutsideClick";
 import { useT } from "../../../i18n/locale";
 
@@ -95,7 +96,7 @@ export function ContactInspector({ contact, account, draft, onDraft, onSend, onR
     <header class="people-conversation-header" ref={header} onKeyDown={(event) => {
       if (event.key === "Escape" && menuOpen) { event.preventDefault(); event.stopPropagation(); setMenuOpen(false); menuButton.current?.focus({ preventScroll: true }); }
     }}>
-      {onBack && <button type="button" class="people-action people-conversation-back" aria-label={t("people.back.label")} onClick={onBack}>←</button>}
+      {onBack && <button type="button" class="people-action people-conversation-back" aria-label={t("people.back.label")} onClick={onBack}><LineIcon path={LINE_ICONS.back} size={22} /></button>}
       <div class="people-conversation-title"><h1>{name}</h1>
         {contact.state !== "active" ? <p class="people-conversation-state">{t("people.contact.ended")}</p>
           : preferences && <button type="button" class="people-handling-summary" onClick={() => setDetailsOpen(true)}>{t(preferences.shipHandlesMessages ? "people.contact.shipHandles" : "people.contact.youHandle")}</button>}

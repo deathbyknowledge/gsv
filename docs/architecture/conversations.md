@@ -59,8 +59,14 @@ Installed PWAs fill the screen, including the home-indicator area. The bottom sa
 is padding inside each surface; it does not shorten the page or its star field.
 In the composer, Enter sends; Shift+Enter or Alt+Enter inserts a new line, and Ctrl+Enter or Cmd+Enter
 still sends. Contact replies and contact requests use the same keys, and Help lists them.
-The keyboard's return key requests a Send action. iOS owns the field-navigation and Done bar above its keyboard;
+A touch keyboard has no Shift+Enter, so on a phone or tablet the return key inserts a new line and is labelled
+as a return key; the Send button sends, and Ctrl+Enter or Cmd+Enter from an attached keyboard still does.
+iOS owns the field-navigation and Done bar above its keyboard;
 the web app cannot hide that bar through a supported browser API.
+On phones the Chat and contact composers are one row: a bordered attach button, the boxed input and a filled
+button at the right edge. In Chat that button records while the draft is empty and sends once there is something
+to send, so the input keeps its width; a contact composer shows it only when there is something to send.
+Wider layouts keep the text Send and Record controls.
 Clicking or tapping a message selects it without scrolling. Scrolling selects the message nearest
 the center of the visible transcript, or the first/latest message at either end, even while the composer has focus. The selection
 stays visible while typing; after leaving the input, `j` and `k` continue from that same message.

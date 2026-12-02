@@ -5,6 +5,7 @@ import { useMediaObjectUrl } from "../chat/hooks/useChatMediaSource";
 import { browserRecordingUnavailable } from "./browserAudio";
 import { useBrowserVoice } from "./useBrowserVoice";
 import { VoiceWaveform } from "./VoiceWaveform";
+import { LINE_ICONS, LineIcon } from "../../features/instrument/shared/lineIcons";
 import { useT } from "../../i18n/locale";
 import "./browser-voice.css";
 
@@ -35,9 +36,9 @@ export const BrowserVoiceControls = forwardRef<BrowserVoiceHandle, BrowserVoiceC
   return <div class="browser-voice-controls" aria-label={t("desktop.voice.input")} onKeyDown={(event) => {
     if (event.key === "Enter" || event.key === " ") event.stopPropagation();
   }}>
-    {!busy && !control.canRetry && <button type="button" disabled={!options.enabled || !!unavailable}
-      title={unavailable ?? t("desktop.browserVoice.hint")}
-      onClick={() => void control.start()}>{t("desktop.browserVoice.record")}</button>}
+    {!busy && !control.canRetry && <button type="button" class="browser-voice-record" disabled={!options.enabled || !!unavailable}
+      title={unavailable ?? t("desktop.browserVoice.hint")} aria-label={t("desktop.browserVoice.record")}
+      onClick={() => void control.start()}><LineIcon path={LINE_ICONS.mic} size={22} /><span>{t("desktop.browserVoice.record")}</span></button>}
     {busy && surfaceHost.current && createPortal(<div ref={surface} class={`browser-voice-surface is-${control.phase}`}
       role="group" aria-label={t("desktop.browserVoice.label")} tabIndex={-1} onKeyDown={(event) => {
         event.stopPropagation();

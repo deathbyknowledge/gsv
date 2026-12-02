@@ -37,17 +37,25 @@ export function useAppLocation() {
   return location;
 }
 
-/** User navigation adds a destination; redirects replace only the current entry. */
-export function navigateApp(href: string, { replace = false }: { replace?: boolean } = {}) {
+/** User navigation adds a destination; redirects replace only the current entry. `state` marks the new entry for its owner. */
+export function navigateApp(href: string, { replace = false, state }: { replace?: boolean; state?: Record<string, unknown> } = {}) {
   const destination = new URL(href, window.location.href);
   if (destination.origin !== window.location.origin) throw new Error("App navigation requires a local destination.");
   if (destination.href === window.location.href) return true;
   if (!window.dispatchEvent(new CustomEvent<URL>(BEFORE_APP_NAVIGATION, { detail: destination, cancelable: true }))) return false;
   const index = appHistoryIndex() ?? 0;
   if (appHistoryIndex() === null) window.history.replaceState(historyState(index), "", window.location.href);
-  window.history[replace ? "replaceState" : "pushState"](replace ? historyState(index) : { gsvAppIndex: index + 1 }, "", destination.href);
+  window.history[replace ? "replaceState" : "pushState"](replace ? { ...historyState(index), ...state } : { ...state, gsvAppIndex: index + 1 }, "", destination.href);
   window.dispatchEvent(new Event(APP_NAVIGATION));
   return true;
+}
+
+/** Puts a parent destination beneath the current one, reached without passing through it, so going back lands there. */
+export function insertAppHistoryBeneath(href: string, state: Record<string, unknown>) {
+  const index = appHistoryIndex() ?? 0;
+  const current = window.location.href;
+  window.history.replaceState(historyState(index), "", new URL(href, current).href);
+  window.history.pushState({ ...state, gsvAppIndex: index + 1 }, "", current);
 }
 
 export function AppLink({ href, class: className, target, children }: {

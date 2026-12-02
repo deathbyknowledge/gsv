@@ -1,5 +1,11 @@
-import { useRef } from "preact/hooks";
-import { navigateApp, useAppLocation } from "../../../services/navigation/appNavigation";
+import { useLayoutEffect, useRef } from "preact/hooks";
+import { z } from "zod";
+import { insertAppHistoryBeneath, navigateApp, useAppLocation } from "../../../services/navigation/appNavigation";
+
+/** Marks a conversation's history entry whose previous entry is the People list it opens over. */
+const LIST_BENEATH = { gsvPeopleList: true };
+const listBeneathSchema = z.looseObject({ gsvPeopleList: z.literal(true) });
+const listBeneath = () => listBeneathSchema.safeParse(window.history.state).success;
 
 export type PeopleRoute = {
   view: "inbox" | "requests" | "contacts" | "profile";
@@ -58,7 +64,20 @@ export function usePeopleRoute() {
   const open = (change: Partial<PeopleRoute>) => {
     // A completed background send must not pull the reader away from another view.
     if (window.location.pathname !== "/people") return;
-    navigateApp(peoplePath({ ...retained.current, ...change }));
+    navigateApp(peoplePath({ ...retained.current, ...change }), change.contactId ? { state: LIST_BENEATH } : undefined);
   };
-  return [retained.current, open] as const;
+  /** Leaving a conversation steps back to the list beneath it, so the back control and the system back gesture agree. */
+  const back = () => {
+    if (window.location.pathname !== "/people") return;
+    if (listBeneath()) window.history.back();
+    else navigateApp(peoplePath({ ...retained.current, contactId: null }), { replace: true });
+  };
+  // A phone shows one People pane at a time: a conversation reached from another view or a link gets its list beneath it.
+  const { view, contactId } = retained.current;
+  useLayoutEffect(() => {
+    if (location.pathname !== "/people" || view !== "inbox" || !contactId || listBeneath()
+      || !window.matchMedia?.("(max-width: 720px)").matches) return;
+    insertAppHistoryBeneath(peoplePath({ ...retained.current, contactId: null }), LIST_BENEATH);
+  }, [location.pathname, location.revision, view, contactId]);
+  return [retained.current, open, back] as const;
 }

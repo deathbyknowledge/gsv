@@ -145,9 +145,11 @@
 @container instrument (max-width: 720px) {
   .people { grid-template-columns: minmax(0, 1fr); }
   .people-detail { display: none; }
-  .people-conversation-header { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; min-height: 52px; padding-block: 6px; gap: 0 8px; }
+  .people-conversation-header { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; min-height: 52px; padding-block: 6px; gap: 0 8px; }
   .people-conversation-header > .people-action { min-height: 44px; }
   .people-conversation-back { display: block; align-self: start; }
+  button.people-conversation-back { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--border-raised); color: var(--text-title); }
+  button.people-conversation-back > svg { stroke-width: 1.6; }
   .people-conversation-menu { display: block; align-self: start; }
   .people-header-actions { display: none; position: absolute; top: calc(100% - 2px); right: var(--people-gutter); z-index: 4; min-width: 140px; max-width: calc(100% - 36px); padding: 8px 16px; border: 1px solid var(--border); background: var(--panel); }
   .people-header-actions[data-open="true"] { display: grid; gap: 0; }
