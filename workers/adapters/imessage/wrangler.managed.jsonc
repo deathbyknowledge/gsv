@@ -1,0 +1,56 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gsv-managed-imessage",
+  "main": "src/managed.ts",
+  "compatibility_date": "2026-07-29",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "observability": {
+    "enabled": true
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MANAGED_IMESSAGE_PEER",
+        "class_name": "ManagedIMessagePeer"
+      },
+      {
+        "name": "MANAGED_IMESSAGE_PAIRING",
+        "class_name": "ManagedIMessagePairing"
+      },
+      {
+        "name": "IMESSAGE_INSTALLATIONS",
+        "class_name": "IMessageInstallation"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "ManagedIMessagePeer",
+        "ManagedIMessagePairing",
+        "IMessageInstallation"
+      ]
+    }
+  ],
+  "services": [
+    {
+      "binding": "GATEWAY",
+      "service": "gsv-managed-gateway",
+      "entrypoint": "AdapterGatewayEntrypoint",
+      "props": {
+        "id": "imessage",
+        "calls": [
+          "adapter.inbound",
+          "adapter.state.update"
+        ]
+      }
+    },
+    {
+      "binding": "ACCOUNTS",
+      "service": "gsv-installations"
+    }
+  ]
+}

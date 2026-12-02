@@ -131,6 +131,7 @@ jobs:
               - 'workers/adapters/slack/**'
               - 'workers/adapters/discord/**'
               - 'workers/adapters/whatsapp/**'
+              - 'workers/adapters/imessage/**'
             inference:
               - '.github/workflows/ci.yml'
               - 'package.json'
