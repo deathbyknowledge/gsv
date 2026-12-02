@@ -171,9 +171,10 @@ describe("Zen conversation entry", () => {
       expect(entries.filter((node) => node.props.role === "menuitem").every((node) => node.props.disabled !== true)).toBe(true);
 
       const camera = zen.nodes().find((node) => node.type === "input" && node.props["aria-label"] === "open camera")!;
-      // SAFETY: The VNode is the camera's file input, whose DOM attributes and change handler these fields describe.
-      const input = camera.props as unknown as { type: string; accept: string; capture: string; hidden: boolean;
-        onChange: (event: { currentTarget: { files: File[]; value: string } }) => void };
+      const input = z.object({
+        type: z.string(), accept: z.string(), capture: z.string(), hidden: z.boolean(),
+        onChange: z.custom<(event: { currentTarget: { files: File[]; value: string } }) => void>((value) => value instanceof Function),
+      }).parse(camera.props);
       expect([input.type, input.accept, input.capture, input.hidden]).toEqual(["file", "image/*", "environment", true]);
       const currentTarget = { files: [new File(["jpeg"], "photo.jpg", { type: "image/jpeg" })], value: "C:\\fakepath\\photo.jpg" };
       await act(() => input.onChange({ currentTarget }));
