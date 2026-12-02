@@ -151,11 +151,51 @@ async function mountedZen(pid?: string, initialTarget?: string, native = false, 
 }
 
 describe("Zen conversation entry", () => {
-  it.each([
-    ["create a routine", "Help me create a routine."],
-    ["connect a computer", "Help me connect a computer to my Ship."],
-    ["start a browser", "Start a browser for me."],
-  ])("stages %s as editable text and sends only the edited message", async (label, request) => {
+  it("offers attach, camera, message contact and the connected machines in the add menu", async () => {
+    ownerCapabilities = ["profile.resolve", "contact.list"];
+    const zen = await mountedZen();
+    try {
+      await vi.waitFor(() => expect(zen.props(ChatPanels).account).toBeDefined());
+      const menuNode = () => zen.nodes().find((node) => node.props.id === "zen-add-menu")!;
+      expect(menuNode().props.hidden).toBe(true);
+      await act(() => zen.nodes().find((node) => node.type === "button" && node.props["aria-label"] === "Add to chat")!.props.onClick!());
+      const menu = menuNode();
+      expect(menu.props.hidden).toBe(false);
+      expect(menu.props.role).toBe("menu");
+      const entries = collectNodes(menu.props.children).filter((node) => ["menuitem", "menuitemradio", "separator"].includes(String(node.props.role)));
+      expect(entries.map((node) => node.props.role === "separator" ? "---" : collectText(node)))
+        .toEqual(["attach a file", "open camera", "---", "message contact", "---", "Ship’s home", "connect new"]);
+      const home = entries.find((node) => node.props.role === "menuitemradio")!;
+      expect(home.props["aria-checked"]).toBe(true);
+      expect(collectNodes(menu.props.children).some((node) => collectText(node) === "connected machines")).toBe(true);
+      expect(entries.filter((node) => node.props.role === "menuitem").every((node) => node.props.disabled !== true)).toBe(true);
+
+      const camera = zen.nodes().find((node) => node.type === "input" && node.props["aria-label"] === "open camera")!;
+      // SAFETY: The VNode is the camera's file input, whose DOM attributes and change handler these fields describe.
+      const input = camera.props as unknown as { type: string; accept: string; capture: string; hidden: boolean;
+        onChange: (event: { currentTarget: { files: File[]; value: string } }) => void };
+      expect([input.type, input.accept, input.capture, input.hidden]).toEqual(["file", "image/*", "environment", true]);
+      const currentTarget = { files: [new File(["jpeg"], "photo.jpg", { type: "image/jpeg" })], value: "C:\\fakepath\\photo.jpg" };
+      await act(() => input.onChange({ currentTarget }));
+      expect(currentTarget.value).toBe("");
+      expect(zen.props(PromptLine).allowEmpty).toBe(true);
+      expect(zen.dirty()).toBe(true);
+
+      const contact = entries.find((node) => collectText(node) === "message contact")!;
+      await act(() => contact.props.onClick!());
+      expect(zen.props(ChatPanels).context).toEqual({ kind: "person" });
+      expect(menuNode().props.hidden).toBe(true);
+
+      await act(() => zen.nodes().find((node) => node.type === "button" && node.props["aria-label"] === "Add to chat")!.props.onClick!());
+      const connect = collectNodes(menuNode().props.children).find((node) => node.props.role === "menuitem" && collectText(node) === "connect new")!;
+      await act(() => connect.props.onClick!());
+      expect(zen.props(ChatPanels).context).toEqual({ kind: "connect" });
+      expect(menuNode().props.hidden).toBe(true);
+      expect(send).not.toHaveBeenCalled();
+    } finally { await zen.unmount(); }
+  });
+
+  it("stages a request as editable text and sends only the edited message", async () => {
     const zen = await mountedZen();
     try {
       const setValue = vi.fn();
@@ -163,8 +203,8 @@ describe("Zen conversation entry", () => {
         focus: vi.fn(), setValue,
         selection: () => ({ value: "$30 is my daily budget", start: 0, end: 0 }),
       };
-      const option = zen.nodes().find((node) => node.type === "button" && node.props.role === "menuitem" && collectText(node).includes(label))!;
-      await act(() => option.props.onClick!());
+      const request = "Help me with the routine \"Morning\" (routine:1).";
+      await act(() => zen.props(ChatPanels).onAsk(request));
       expect(send).not.toHaveBeenCalled();
       expect(setValue).toHaveBeenCalledWith(`${request}\n\n$30 is my daily budget`);
       expect(zen.props(PromptLine).allowEmpty).toBe(false);
@@ -411,7 +451,7 @@ describe("Zen conversation entry", () => {
       };
       zen.props(BrowserVoiceControls).prompt.current = input;
       await act(() => { prompt().onInput?.("Keep this draft"); });
-      const cloud = () => zen.nodes().find((node) => node.type === "button"
+      const cloud = () => zen.nodes().find((node) => node.type === "button" && node.props.role !== "menuitemradio"
         && node.props["aria-label"] === "Use Ship’s home for the next message or command")!;
       await act(() => { cloud().props.onClick!(); });
       expect(focus).toHaveBeenCalledOnce();
@@ -467,7 +507,7 @@ describe("Zen conversation entry", () => {
   it("offers to connect a place while the cloud is the only one, and stays in Zen", async () => {
     const zen = await mountedZen();
     try {
-      const cloud = () => zen.nodes().find((node) => node.type === "button"
+      const cloud = () => zen.nodes().find((node) => node.type === "button" && node.props.role !== "menuitemradio"
         && node.props["aria-label"] === "Use Ship’s home for the next message or command")!;
       const connect = () => zen.nodes().find((node) => node.type === "button" && node.props.class === "zen-connect-place")!;
       expect(cloud().props.class).toBe("zen-place is-alone");
@@ -495,7 +535,7 @@ describe("Zen conversation entry", () => {
       ownerUid: 1000, ownerUsername: "hank", description: "", version: "0.6.2", lastSeenAt: 1 }];
     const zen = await mountedZen();
     try {
-      const cloud = zen.nodes().find((node) => node.type === "button"
+      const cloud = zen.nodes().find((node) => node.type === "button" && node.props.role !== "menuitemradio"
         && node.props["aria-label"] === "Use Ship’s home for the next message or command")!;
       expect(cloud.props.class).toBe("zen-place is-selected");
       expect(zen.nodes().some((node) => node.props.class === "zen-connect-place")).toBe(false);
@@ -941,9 +981,8 @@ describe("Zen conversation entry", () => {
     messages = [message("process", "Saved in /home/hank/lease/ with a summary.")];
     const zen = await mountedZen();
     try {
-      // The account has loaded once its capabilities enable the add menu; only fs.read links the path.
-      await vi.waitFor(() => expect(zen.nodes().find((node) => node.type === "button" && node.props.role === "menuitem"
-        && collectText(node).includes(linked ? "reference" : "create a routine"))?.props.disabled).toBe(false));
+      // Wait for the account and its capabilities; only fs.read links the path.
+      await vi.waitFor(() => expect(zen.props(ChatPanels).account?.capabilities).toEqual(capabilities));
       await vi.waitFor(() => expect(zen.props(ZenText).text).toBe("Saved in /home/hank/lease/ with a summary."));
       expect(zen.props(ZenText).linkFiles).toBe(linked);
       expect(zen.props(ZenText).onClick).toBeTypeOf("function");

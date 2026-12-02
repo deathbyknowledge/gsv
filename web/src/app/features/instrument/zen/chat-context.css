@@ -13,7 +13,6 @@
 .zen-add-menu[hidden] { display: none; }
 .zen-add-menu button {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -26,15 +25,24 @@
   text-align: left;
   cursor: pointer;
 }
-.zen-add-menu button > small { color: var(--text-dim); font-size: 9px; white-space: nowrap; }
-.zen-add-menu button.is-file { color: var(--path); }
-.zen-add-menu button + button { border-top: 1px solid var(--rule-inner); }
+.zen-add-menu button > svg { flex: none; }
 .zen-add-menu button:focus-visible { color: var(--accent); background: var(--selected); outline: none; }
+.zen-add-separator { margin: 8px 0; border-top: 1px solid var(--border-raised); }
+/* the place selector keeps its own row on wide layouts; on phones the places move into this menu */
+.zen-add-machines { display: none; }
+.zen-add-heading { padding: 6px 18px; color: var(--text-dim); font: 9px/1.4 var(--gsv-font-mono); text-transform: uppercase; letter-spacing: .14em; }
+.zen-add-machines button[aria-checked="true"] { color: var(--text-hi); text-decoration: underline; text-underline-offset: 5px; }
+.zen-add-machines button:disabled { color: var(--text-dim); cursor: default; }
+.zen-add-machines .zen-place-status { margin-inline: 4.5px; }
+@container instrument (max-width: 720px) {
+  .zen-add-machines { display: block; }
+  .zen-compose-actions .zen-place-trigger { display: none; }
+}
+/* A desktop browser ignores `capture` and shows its file picker, so the camera is offered on touch devices only. */
 @media (hover: hover) and (pointer: fine) {
   .zen-add-menu button:hover { color: var(--accent); background: var(--selected); }
+  .zen-add-menu button.is-camera { display: none; }
 }
-.zen-add-section + .zen-add-section { margin-top: 8px; border-top: 1px solid var(--border-raised); }
-.zen-add-heading { padding: 10px 18px 6px; color: var(--text-dim); font: 9px/1.4 var(--gsv-font-mono); text-transform: uppercase; letter-spacing: .14em; }
 .zen-compose-actions { position: relative; }
 .zen-context-bar {
   position: relative;
@@ -99,7 +107,4 @@
   .chat-context-panel .fleet-inspector { padding: 20px 20px calc(24px + var(--instrument-bottom-padding)); }
   .chat-context-tabs { gap: 20px; }
   .chat-context-tabs button, .chat-context-panel .fleet-text-action { min-height: 40px; }
-}
-@container instrument (max-width: 350px) {
-  .zen-add-menu button { align-items: flex-start; flex-direction: column; gap: 4px; }
 }

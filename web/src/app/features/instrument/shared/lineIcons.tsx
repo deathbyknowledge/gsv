@@ -12,6 +12,9 @@ export const LINE_ICONS = {
   contacts: "M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 8c0-3 2-5 5-5s5 2 5 5M13 3a3 3 0 0 1 0 6m1 3.2c2.4.6 4 2.4 4 4.8",
   requests: "M2 5h12v10H2V5Zm0 1 6 4.5L14 6m3-2v7m0 2.5v1",
   connect: "M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 8c0-3 2-5 5-5s5 2 5 5M16 4v6m-3-3h6",
+  person: "M10 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 8c0-3 2-5 5-5s5 2 5 5",
+  attach: "M16.5 9.5 10 16a4 4 0 0 1-5.7-5.7l7-7a2.7 2.7 0 0 1 3.8 3.8l-7 7a1.3 1.3 0 0 1-1.9-1.9L12.5 6",
+  camera: "M2 6h4l1.5-2h5L14 6h4v10H2V6Zm8 2.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z",
 } as const;
 
 export function LineIcon({ path, size = 18, class: className }: { path: string; size?: number; class?: string }) {

@@ -38,6 +38,7 @@ import { INSTRUMENT_MEMORY_KEY, INSTRUMENT_TARGETS_KEY } from "../wire/queryKeys
 import type { MemoryPageRef } from "../shared/navigation";
 import { PromptLine, type PromptLineHandle, type PromptPlace } from "../shared/PromptLine";
 import { useDismissOnOutsideClick } from "../shared/useDismissOnOutsideClick";
+import { LINE_ICONS, LineIcon } from "../shared/lineIcons";
 import { ActivityWorking } from "./ActivityWorking";
 import { ApprovalCard } from "../shared/ApprovalCard";
 import type { ContactReplies } from "../people/useContactReplies";
@@ -395,6 +396,7 @@ export function Zen({ onFleet: navigateFleet, onMemory, initialTarget, prefill, 
   const [pastes, setPastes] = useState<ZenPaste[]>([]);
   const [hasDraft, setHasDraft] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
   const [draggingFiles, setDraggingFiles] = useState(false);
   const extras = attachments.length > 0 || pastes.length > 0;
@@ -419,8 +421,8 @@ export function Zen({ onFleet: navigateFleet, onMemory, initialTarget, prefill, 
   const [placesOpen, setPlacesOpen] = useState(false);
   const placesRef = useRef<HTMLDivElement>(null);
   const placeButtonRef = useRef<HTMLButtonElement>(null);
-  /* Safari doesn't focus a button on tap, so pressing the trigger blurs the menu with no relatedTarget;
-     the blur must not close what the click is about to toggle. Set on press, consumed by that blur or the click. */
+  /* Safari doesn't focus a button on tap, so pressing the trigger, a place or Connect blurs the menu with no
+     relatedTarget; the blur must not close what the click is about to act on. Set on press, consumed by that blur or the click. */
   const placeTriggerPressed = useRef(false);
   useDismissOnOutsideClick(placesOpen, () => [placesRef.current, placeButtonRef.current], () => setPlacesOpen(false));
   useLayoutEffect(() => {
@@ -1108,6 +1110,13 @@ export function Zen({ onFleet: navigateFleet, onMemory, initialTarget, prefill, 
   const selectorPlaces = useMemo(() => orderPlaces(targetsQuery.data ?? []), [targetsQuery.data, t]);
   /* the cloud is always listed; once places are known and it is alone, it is not a choice, so it reads as plain text and offers to connect a place */
   const cloudAlone = !!targetsQuery.data && !targetsQuery.isError && selectorPlaces.length === 1;
+  const viewsBrowser = (target: PromptPlace & { kind?: string; instance?: { state: string } | null }) =>
+    browserControl.available && target.kind === "browser" && !!target.instance && ["starting", "ready"].includes(target.instance.state);
+  const choosePlace = (target: (typeof selectorPlaces)[number]) => {
+    setPlacesOpen(false); setAddOpen(false);
+    if (viewsBrowser(target)) onFleet(`target:${target.id}`);
+    else { setWhere(target.id); setPickerQuery(null); promptRef.current?.focus(); }
+  };
 
   const brightMessages = useMemo(() => brightMessageIndices(moments), [moments]);
   const latestMessageIndex = brightMessages[0] ?? -1;
@@ -1254,6 +1263,9 @@ export function Zen({ onFleet: navigateFleet, onMemory, initialTarget, prefill, 
             <input ref={fileInput} type="file" multiple hidden aria-label={t("chat.composer.choose")} onChange={(event) => {
               addFiles(Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = "";
             }} />
+            <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden aria-label={t("chat.add.camera")} onChange={(event) => {
+              addFiles(Array.from(event.currentTarget.files ?? [])); event.currentTarget.value = "";
+            }} />
             <PromptLine
               ref={promptRef}
               onFocusChange={onPromptFocus}
@@ -1293,23 +1305,42 @@ export function Zen({ onFleet: navigateFleet, onMemory, initialTarget, prefill, 
                 if (event.key === "Escape") { event.preventDefault(); setAddOpen(false); addButton.current?.focus(); }
                 if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                   event.preventDefault();
-                  const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
+                  // The camera item is hidden where there is no camera to open; focus skips what is not rendered.
+                  const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"))
+                    .filter((button) => button.getClientRects().length > 0);
                   const at = buttons.findIndex((button) => button === document.activeElement);
                   buttons[(at + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length]?.focus();
                 }
                 if (event.key === "Tab") setAddOpen(false);
               }}>
-              <div class="zen-add-section" role="group" aria-labelledby="zen-add-context-label">
-                <div class="zen-add-heading" id="zen-add-context-label">{t("chat.add.context")}</div>
-                <button type="button" role="menuitem" class="is-file" onClick={() => { setAddOpen(false); fileInput.current?.click(); }}>{t("chat.add.file")} <small>{t("chat.add.fileHint")}</small></button>
-                <button type="button" role="menuitem" disabled={!viewer || (!canConfigure(viewer, "profile.resolve") && !canConfigure(viewer, "contact.list"))} onClick={() => { setAddOpen(false); setContext({ kind: "person" }); }}>{t("chat.add.person")} <small>{t("chat.add.personHint")}</small></button>
-                <button type="button" role="menuitem" class="is-file" disabled={!viewer || !canConfigure(viewer, "fs.read")} onClick={() => { setAddOpen(false); setContext({ kind: "files" }); }}>{t("chat.add.reference")} <small>{t("chat.add.referenceHint")}</small></button>
-              </div>
-              <div class="zen-add-section" role="group" aria-labelledby="zen-add-ship-label">
-                <div class="zen-add-heading" id="zen-add-ship-label">{t("chat.askShip")}</div>
-                <button type="button" role="menuitem" disabled={!viewer || !canConfigure(viewer, "conversation.send")} onClick={() => stageRequest("Help me create a routine.")}>{t("chat.add.routine")}</button>
-                <button type="button" role="menuitem" disabled={!viewer || !canConfigure(viewer, "conversation.send")} onClick={() => stageRequest("Help me connect a computer to my Ship.")}>{t("chat.add.computer")}</button>
-                <button type="button" role="menuitem" disabled={!viewer || !canConfigure(viewer, "conversation.send")} onClick={() => stageRequest("Start a browser for me.")}>{t("chat.add.browser")}</button>
+              <button type="button" role="menuitem" onClick={() => { setAddOpen(false); fileInput.current?.click(); }}>
+                <LineIcon path={LINE_ICONS.attach} size={16} />{t("chat.add.file")}
+              </button>
+              <button type="button" role="menuitem" class="is-camera" onClick={() => { setAddOpen(false); cameraInput.current?.click(); }}>
+                <LineIcon path={LINE_ICONS.camera} size={16} />{t("chat.add.camera")}
+              </button>
+              <div role="separator" class="zen-add-separator" />
+              <button type="button" role="menuitem" disabled={!viewer || (!canConfigure(viewer, "profile.resolve") && !canConfigure(viewer, "contact.list"))} onClick={() => { setAddOpen(false); setContext({ kind: "person" }); }}>
+                <LineIcon path={LINE_ICONS.person} size={16} />{t("chat.add.contact")}
+              </button>
+              {/* phones have no selector row: the places and the way to connect another live here */}
+              <div class="zen-add-machines" role="group" aria-labelledby="zen-add-machines-label">
+                <div role="separator" class="zen-add-separator" />
+                <div class="zen-add-heading" id="zen-add-machines-label">{t("chat.add.machines")}</div>
+                {selectorPlaces.map((target) => {
+                  const label = target.id === CLOUD_PLACE_ID ? t("chat.place.cloud") : target.label;
+                  const viewBrowser = viewsBrowser(target);
+                  return <button key={target.id} type="button" role="menuitemradio" aria-checked={target.id === currentPlace.id}
+                    aria-label={t(viewBrowser ? "chat.place.view" : target.online ? "chat.place.use" : "chat.place.offline", { place: label })}
+                    disabled={!viewBrowser && !target.online} onClick={() => choosePlace(target)}>
+                    <span class={`zen-place-status${target.online ? " is-online" : ""}`} aria-hidden="true" />
+                    <span>{label}</span>
+                    {viewBrowser && <span class="zen-browser-open" aria-hidden="true">↗</span>}
+                  </button>;
+                })}
+                <button type="button" role="menuitem" onClick={() => { setAddOpen(false); setContext({ kind: "connect" }); }}>
+                  <LineIcon path={LINE_ICONS.connect} size={16} />{t("chat.add.connect")}
+                </button>
               </div>
             </div>
             <button ref={placeButtonRef} type="button" class="zen-place-trigger"
@@ -1339,6 +1370,9 @@ export function Zen({ onFleet: navigateFleet, onMemory, initialTarget, prefill, 
           <div ref={voiceFeedback} />
           <span class="zen-connection-status" role="status">{connected ? "" : t("chat.reconnecting")}</span>
           <div ref={placesRef} id="zen-places" class="zen-place-section" hidden={!placesOpen}
+            onPointerDown={() => { placeTriggerPressed.current = true; }}
+            onPointerCancel={() => { placeTriggerPressed.current = false; }}
+            onClick={() => { placeTriggerPressed.current = false; }}
             onKeyDown={(event) => {
               event.stopPropagation();
               if (event.key === "Escape") { event.preventDefault(); setPlacesOpen(false); placeButtonRef.current?.focus(); }
@@ -1351,14 +1385,14 @@ export function Zen({ onFleet: navigateFleet, onMemory, initialTarget, prefill, 
             <ul class="zen-places" aria-label={t("chat.place.list")}>
               {selectorPlaces.map((target) => {
                 const label = target.id === CLOUD_PLACE_ID ? t("chat.place.cloud") : target.label;
-                const viewBrowser = browserControl.available && target.kind === "browser" && target.instance && ["starting", "ready"].includes(target.instance.state);
+                const viewBrowser = viewsBrowser(target);
                 return (
                   <li key={target.id}>
                     <button type="button" class={`zen-place${cloudAlone ? " is-alone" : target.id === currentPlace.id ? " is-selected" : ""}`}
                       aria-label={t(viewBrowser ? "chat.place.view" : target.online ? "chat.place.use" : "chat.place.offline", { place: label })}
                       aria-pressed={viewBrowser ? undefined : target.id === currentPlace.id}
                       disabled={!viewBrowser && !target.online}
-                      onClick={() => { setPlacesOpen(false); if (viewBrowser) onFleet(`target:${target.id}`); else { setWhere(target.id); setPickerQuery(null); promptRef.current?.focus(); } }}>
+                      onClick={() => choosePlace(target)}>
                       <span class={`zen-place-status${target.online ? " is-online" : ""}`} aria-hidden="true" />
                       <span>{label}</span>
                       {viewBrowser && <span class="zen-browser-open" aria-hidden="true">↗</span>}

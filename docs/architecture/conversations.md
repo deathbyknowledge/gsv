@@ -448,11 +448,17 @@ message, its history or its search index, and messengers present links in their 
 
 ## Contextual requests in the web app
 
-Chat’s `+` menu can attach a file, find a person by handle, saved name or GSV address,
-reference a file on a connection, or stage a request to create a routine, connect a
-computer or start a browser. Selecting a request keeps the current text and
-attachments. The person can add details, remove the request, or send it normally.
-No selection creates a schedule, connects a computer or contacts another person.
+Chat’s `+` menu offers **attach a file**, **open camera** and **message contact**.
+Open camera appears on touch devices and adds the photo to the draft as an ordinary
+attachment. Message contact finds a saved contact by name or handle, or looks up
+someone new by handle or GSV address; a saved contact opens their People
+conversation, and someone new gets a first-message request that the person reviews
+and sends themselves. On phones the menu also holds **connected machines**: the same
+places the connection selector lists on wider layouts, with the current one marked,
+and **connect new**, which opens the connect panel. The selector row is not shown on
+phones. Panels and **ask Ship** controls stage requests that keep the
+current text and attachments. The person can add details, remove the request, or send
+it normally. No selection creates a schedule, connects a computer or contacts another person.
 
 Requests are ordinary editable text in the composer, not hidden instructions or
 structured message actions. The whole request, including object IDs, profile URLs

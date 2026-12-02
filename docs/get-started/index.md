@@ -114,13 +114,12 @@ intact while you look. Event-driven policies live in **Settings → When things 
 
 The message input uses a thin purple caret to show where you are typing.
 
-The **+** menu attaches files, finds people and files, and prepares requests to
-create a routine, connect a computer or start a browser. These requests and
-**ask Ship** controls add ordinary editable text to your draft. Review or change
-it before sending; selecting a request does not send it. **Find a person** accepts
-a handle such as `@esteve` or a full address for another Ship. **Reference a file**
-adds a file’s connection and path as soon as you select its name. Use **../** at the
-top of a connection’s file list to move toward its filesystem root.
+The **+** menu offers **attach a file**, **open camera** (on phones and tablets) to
+add a photo to your draft, and **message contact**. **Message contact** finds a
+saved contact as you type their name, or accepts a handle such as `@esteve` or a
+full address for another Ship to send someone new a first message. **Ask Ship**
+controls add ordinary editable text to your draft. Review or change it before
+sending; selecting a request does not send it.
 
 In the browser and when added to your Home Screen, the header and bottom controls
 leave room for your phone's notch and home indicator. The star field still fills
@@ -226,8 +225,8 @@ Consecutive messages from the latest sender stay bright together when they are
 no more than five minutes apart.
 Scrolling selects the message nearest the center, switching to the first or latest message
 at either end. On phones, the down arrow on the right returns to the latest message.
-Text actions have a subtle underline. The **+** menu groups file and person references under
-**add context**, and routine, computer and browser requests under **ask Ship**.
+Text actions have a subtle underline. The **+** menu shows an icon beside each choice,
+with a divider before **message contact**.
 A thin, softly glowing lavender line marks the top of a scrolling pane while
 text is cut off there, disappearing in the gaps between lines and rows.
 
