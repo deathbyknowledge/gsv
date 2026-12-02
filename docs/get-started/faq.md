@@ -96,7 +96,7 @@ Bring your own. You can connect your own model provider with your own API key, o
 
 See [Bring Your Own Model](/how-to/bring-your-own-model) for setup instructions.
 
-### Can I use it from Telegram, Discord, Slack, or WhatsApp?
+### Can I use it from Telegram, Discord, Slack, WhatsApp, or iMessage?
 
 Yes, when your operator enables the adapter and supplies its application
 credentials. Link your own identity from Settings → Messengers. One external
@@ -105,7 +105,8 @@ identity has one active Ship for each private-message adapter route.
 WhatsApp works through an operator-owned WhatsApp Business number where Meta
 permits it. Meta does not let a business number message across the borders of
 Brazil or Indonesia, so a Ship number registered elsewhere is not offered in
-those countries. See
+those countries. iMessage works through an operator-owned number on Sendblue,
+from an iPhone, iPad or Mac with iMessage turned on; Ship doesn't answer SMS. See
 [Messengers](/how-to/messengers) for the supported flows.
 
 ### What can it actually do today?

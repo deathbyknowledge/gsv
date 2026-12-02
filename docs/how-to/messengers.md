@@ -5,8 +5,8 @@ Once a messenger is connected, you can talk to Ship from it just like you do on 
 Messengers are extensible. This page documents the messengers bundled with the
 current release; it is not a complete list of messaging apps Ship can connect.
 
-Your deployment operator enables the Telegram, Slack, Discord, and WhatsApp
-apps offered in **Messengers**. You connect WhatsApp and Telegram by sending one
+Your deployment operator enables the Telegram, Slack, Discord, WhatsApp, and iMessage
+apps offered in **Messengers**. You connect WhatsApp, Telegram, and iMessage by sending one
 message from a link your Ship makes, and Slack and Discord with a short-lived code.
 You do not need to create a bot or paste its token into your Ship.
 
@@ -30,19 +30,19 @@ your answer wasn't used; ask Ship to try again if it still needs doing.
 
 ## Start from a messenger
 
-You can message the Ship number on WhatsApp or the Ship bot on Telegram before
-you have a Ship. When the operator offers signup, the reply links to it. The
-number and the bot answer in Spanish or Portuguese when your Telegram app uses
-that language or your WhatsApp number is from a country that speaks it, and in
-English otherwise. Ship itself follows your language setting. Create
+You can message the Ship number on WhatsApp or iMessage, or the Ship bot on Telegram,
+before you have a Ship. When the operator offers signup, the reply
+links to it. They answer in Spanish
+or Portuguese when your Telegram app uses that language or your WhatsApp or
+iMessage number is from a country that speaks it, and in English otherwise. Ship itself follows your language setting. Create
 your Ship there, and the first screen it shows takes you back: tap **Continue to
-WhatsApp** and send the message it fills in, or **Continue to Telegram** and tap
-Start. Ship says hello there once you are connected. **Other options** shows the
+WhatsApp** or **Continue to iMessage** and send the message it fills in, or **Continue
+to Telegram** and tap Start. Ship says hello there once you are connected. **Other options** shows the
 other messengers and the chat in the app.
 
 ## Ask Ship to connect
 
-Ask Ship to connect WhatsApp or Telegram, and it sends you a link to that
+Ask Ship to connect WhatsApp, Telegram or iMessage, and it sends you a link to that
 messenger's page in **Settings → Messengers**. Open it and follow the steps below;
 the page makes your link, so Ship never sees its code. Because you connect it
 yourself, the messenger also works for password recovery.
@@ -58,7 +58,8 @@ to another Ship, redeeming the code moves that connection to this Ship.
 Send another message in the messenger after connecting to start talking to Ship.
 
 You can also connect through **Settings → Messengers**, using the steps below.
-WhatsApp appears first, followed by Telegram. Slack and Discord carry a small
+WhatsApp appears first, followed by Telegram and, where the operator offers it,
+iMessage. Slack and Discord carry a small
 **Coming soon** label and their Connect and Reconnect controls are disabled,
 even when the deployment enables pairing. Existing links can still be inspected
 or disconnected. The Slack and Discord instructions below describe the adapter
@@ -67,7 +68,7 @@ flows used through Ship; they are not currently available in Settings.
 ## Quote a message
 
 Reply to a message by quoting it, and Ship sees what you quoted and who wrote it, so "yes, that
-one" is enough. This works in Telegram, Discord and WhatsApp, for your own messages and Ship's.
+one" is enough. This works in Telegram, Discord, WhatsApp and iMessage, for your own messages and Ship's.
 Slack has no quote action: replying in a thread continues that thread instead.
 
 Long quotes are shortened. For a photo or file, Ship sees what it was, not the file again. Ship
@@ -259,10 +260,58 @@ The earlier linked-device messenger, which connected by scanning a QR code in
 WhatsApp's linked devices, is no longer bundled, and its connections do not carry
 over. The QR code on the WhatsApp page only opens the chat with your code.
 
+## iMessage
+
+Ship uses one operator-owned iMessage number. You message that number from Messages
+on an iPhone, iPad or Mac with iMessage turned on.
+
+1. In Ship, open **Settings → Messengers → iMessage**. Ship makes a link with a
+   one-time code, which works once, for 10 minutes.
+2. On your iPhone, choose **Open iMessage**. Messages opens a chat with the Ship
+   number, with "Connect my Ship" and your code already filled in; send it. On a
+   computer, scan the QR code with your iPhone's camera, or open **Trouble
+   connecting?** and send the code shown to the number shown.
+3. The page moves on by itself and names the number that connected. If that is not
+   your number, choose **Not you?**, then send a new link from your own iPhone.
+
+Send it as an iMessage, in a blue bubble. Ship takes nothing that arrives as SMS, a
+green bubble, since anyone can send an SMS that claims to be your number; the
+number answers it, at most every ten minutes, that Ship talks there only through
+iMessage. The code connects only to the Ship that made it, for the person signed in
+there. Messaging the number without a connection is told to ask your Ship to
+connect iMessage, which sends you its link, and, when the operator offers signup, a
+link to create a Ship. A number that talks to another Ship is asked there whether
+to **Move it** or **Keep it**.
+
+You can send text, photos, videos, voice messages, files and locations. Files
+larger than 48 MiB don't reach Ship. Tapbacks you add aren't passed on, and app
+messages such as games or payments get a short reply saying Ship can't read them.
+Once Ship has your message, the chat shows it as read.
+
+Ship replies with text and attachments. iMessage shows text without formatting, so
+headings, lists and links arrive as plain text. The first paragraph is its own
+message and the rest follow in one more. Each attachment follows as its own
+message. The operator's messaging provider stores the attachments Ship sends at an
+address that anyone who has it may be able to open, so don't ask Ship to send
+anything there you wouldn't share that way.
+
+iMessage has no buttons. When Ship offers short answers, they arrive as a numbered
+list; answer with the number or the words. Approval prompts list **Allow once**,
+**Always allow** and **Block**; your next message answers within an hour, and
+anything else closes the prompt. While Ship works on your message, it carries a 👀
+tapback and the chat shows typing dots, for up to five minutes.
+
+Sending only STOP, or a word like it such as UNSUBSCRIBE, CANCEL or END, opts your
+number out at the operator's messaging provider, and Ship is told it can't reach
+you there; sending START opts you back in. The
+number can reach a limited number of new people each day; when that or its other
+daily limits are used up, Ship is told why a message didn't arrive. Group chats
+aren't offered: messages in a group are ignored.
+
 ## Disconnect or switch Ships {#disconnect-or-change-a-space}
 
 Use **Disconnect** on the connected account to revoke its route. To move a
-WhatsApp or Telegram account, send a link from the destination Ship and choose
+WhatsApp, Telegram or iMessage account, send a link from the destination Ship and choose
 **Move it** when the messenger asks. To move a Slack or Discord account, request a
 new code and confirm it from the destination Ship. Making a link, or issuing or
 inspecting a code, leaves the old route active; connecting changes its generation.

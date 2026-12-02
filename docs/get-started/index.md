@@ -14,7 +14,7 @@ Creating your account signs you in and opens Chat, your conversation with your S
 The first time you sign in, Ship wakes and greets you in a language detected
 from your browser; the chat reads "Ship is waking up" until its first message
 lands. In front of the chat, the web app asks once where you want to message
-Ship. Choose **WhatsApp** or **Telegram** to connect it right there: open the
+Ship. Choose **WhatsApp**, **Telegram** or, where the operator offers it, **iMessage** to connect it right there: open the
 messenger and send the message it opens with, which carries a one-time code. On a
 computer you can scan the QR code with your phone instead. The screen connects on
 its own and names the account that connected, with **Not you?** to undo it.
