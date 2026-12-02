@@ -400,7 +400,7 @@ function publicAdapterDeliveryError(adapter: string, retryable: boolean, reason?
     return `${name} can't deliver here: the person blocked the ${name} account, or the chat is gone. Reach them another way; it works again once they unblock it.`;
   }
   if (reason === "quota-exhausted") {
-    return `${name} has sent all the messages its plan allows this month. It can still answer right after the person writes; reach them another way for anything else.`;
+    return `${name} has sent all the messages its plan allows for now. It can still answer right after the person writes; reach them another way for anything else.`;
   }
   return retryable
     ? `${name} delivery is temporarily unavailable`

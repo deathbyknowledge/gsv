@@ -4075,7 +4075,7 @@ describe("adapter lifecycle handlers", () => {
     { reason: "reply-required", text: "WhatsApp delivers this only after the person writes to you again. Reach them another way, or wait until they write." },
     { reason: "attachments-need-reply", text: "WhatsApp delivers attachments only after the person writes to you again. Send the text without attachments now, and the attachments once they reply." },
     { reason: "recipient-unreachable", text: "WhatsApp can't deliver here: the person blocked the WhatsApp account, or the chat is gone. Reach them another way; it works again once they unblock it." },
-    { reason: "quota-exhausted", text: "WhatsApp has sent all the messages its plan allows this month. It can still answer right after the person writes; reach them another way for anything else." },
+    { reason: "quota-exhausted", text: "WhatsApp has sent all the messages its plan allows for now. It can still answer right after the person writes; reach them another way for anything else." },
   ])("words an adapter's $reason refusal for the Ship in the Kernel's own text", async ({ reason, text }) => {
     const adapterFrame: NonNullable<AdapterService["adapterFrame"]> = vi.fn(async (_installation, _context, frame) => ({
       type: "res", id: frame.id, ok: true,
