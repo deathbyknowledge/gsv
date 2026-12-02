@@ -335,6 +335,7 @@ export const shipPlatformSchema = z.enum([
   "telegram",
   "discord",
   "slack",
+  "imessage",
   "background",
   "other",
 ]);
@@ -900,7 +901,7 @@ export function integrationProviderFromUrl(url: string): IntegrationProvider {
 // peer platform; the Instrument UI reports its own closed set. Legacy UI
 // builds reported "browser" before they self-identified.
 const CLI_PEER_PLATFORMS = new Set(["macos", "linux", "windows", "freebsd", "openbsd", "netbsd"]);
-const ADAPTER_SHIP_PLATFORMS: readonly ShipPlatform[] = ["telegram", "discord", "slack"];
+const ADAPTER_SHIP_PLATFORMS: readonly ShipPlatform[] = ["telegram", "discord", "slack", "imessage"];
 
 /**
  * Classify the free-form `peer.platform` string a connected client reported
