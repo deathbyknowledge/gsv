@@ -387,6 +387,7 @@ export function Zen({ onFleet: navigateFleet, onMemory, initialTarget, prefill, 
   const [context, setContext] = useState<ChatContext | null>(null);
   const [contextDirty, setContextDirty] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [machinesOpen, setMachinesOpen] = useState(false);
   const addMenu = useRef<HTMLDivElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   useDismissOnOutsideClick(addOpen, () => [addMenu.current, addButton.current], () => setAddOpen(false));
@@ -1112,6 +1113,7 @@ export function Zen({ onFleet: navigateFleet, onMemory, initialTarget, prefill, 
   const cloudAlone = !!targetsQuery.data && !targetsQuery.isError && selectorPlaces.length === 1;
   const viewsBrowser = (target: PromptPlace & { kind?: string; instance?: { state: string } | null }) =>
     browserControl.available && target.kind === "browser" && !!target.instance && ["starting", "ready"].includes(target.instance.state);
+  const otherPlaces = selectorPlaces.filter((target) => target.id !== currentPlace.id);
   const choosePlace = (target: (typeof selectorPlaces)[number]) => {
     setPlacesOpen(false); setAddOpen(false);
     if (viewsBrowser(target)) onFleet(`target:${target.id}`);
@@ -1298,7 +1300,7 @@ export function Zen({ onFleet: navigateFleet, onMemory, initialTarget, prefill, 
           <div class="zen-compose-actions">
             <button ref={addButton} type="button" class="zen-attach" aria-label={t("chat.composer.add")} title={t("chat.composer.add")}
               aria-haspopup="menu" aria-expanded={addOpen} aria-controls="zen-add-menu"
-              disabled={recordingVoice} onClick={() => { setPlacesOpen(false); setAddOpen((value) => !value); }}>+</button>
+              disabled={recordingVoice} onClick={() => { setPlacesOpen(false); setMachinesOpen(false); setAddOpen((value) => !value); }}>+</button>
             <div ref={addMenu} id="zen-add-menu" class="zen-add-menu" role="menu" hidden={!addOpen} aria-label={t("chat.composer.add")}
               onKeyDown={(event) => {
                 event.stopPropagation();
@@ -1327,17 +1329,27 @@ export function Zen({ onFleet: navigateFleet, onMemory, initialTarget, prefill, 
               <div class="zen-add-machines" role="group" aria-labelledby="zen-add-machines-label">
                 <div role="separator" class="zen-add-separator" />
                 <div class="zen-add-heading" id="zen-add-machines-label">{t("chat.add.machines")}</div>
-                {selectorPlaces.map((target) => {
-                  const label = target.id === CLOUD_PLACE_ID ? t("chat.place.cloud") : target.label;
-                  const viewBrowser = viewsBrowser(target);
-                  return <button key={target.id} type="button" role="menuitemradio" aria-checked={target.id === currentPlace.id}
-                    aria-label={t(viewBrowser ? "chat.place.view" : target.online ? "chat.place.use" : "chat.place.offline", { place: label })}
-                    disabled={!viewBrowser && !target.online} onClick={() => choosePlace(target)}>
-                    <span class={`zen-place-status${target.online ? " is-online" : ""}`} aria-hidden="true" />
-                    <span>{label}</span>
-                    {viewBrowser && <span class="zen-browser-open" aria-hidden="true">↗</span>}
-                  </button>;
-                })}
+                {/* the current place stands for the list; the others open beneath it */}
+                {otherPlaces.length > 0 && <button type="button" role="menuitem" class="zen-add-current" aria-expanded={machinesOpen} aria-controls="zen-add-places"
+                  aria-label={t("chat.place.choose", { place: currentPlace.label })} onClick={() => setMachinesOpen((value) => !value)}>
+                  <span class={`zen-place-status${currentPlace.online ? " is-online" : ""}`} aria-hidden="true" />
+                  <span>{currentPlace.label}</span>
+                  <span class="zen-add-count" aria-hidden="true">{`+ ${otherPlaces.length}`}</span>
+                  <span class="zen-place-chevron" aria-hidden="true" />
+                </button>}
+                <div id="zen-add-places" hidden={otherPlaces.length > 0 && !machinesOpen}>
+                  {(otherPlaces.length > 0 ? otherPlaces : selectorPlaces).map((target) => {
+                    const label = target.id === CLOUD_PLACE_ID ? t("chat.place.cloud") : target.label;
+                    const viewBrowser = viewsBrowser(target);
+                    return <button key={target.id} type="button" role="menuitemradio" aria-checked={target.id === currentPlace.id}
+                      aria-label={t(viewBrowser ? "chat.place.view" : target.online ? "chat.place.use" : "chat.place.offline", { place: label })}
+                      disabled={!viewBrowser && !target.online} onClick={() => choosePlace(target)}>
+                      <span class={`zen-place-status${target.online ? " is-online" : ""}`} aria-hidden="true" />
+                      <span>{label}</span>
+                      {viewBrowser && <span class="zen-browser-open" aria-hidden="true">↗</span>}
+                    </button>;
+                  })}
+                </div>
                 <button type="button" role="menuitem" onClick={() => { setAddOpen(false); setContext({ kind: "connect" }); }}>
                   <LineIcon path={LINE_ICONS.connect} size={16} />{t("chat.add.connect")}
                 </button>

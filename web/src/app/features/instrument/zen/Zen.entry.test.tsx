@@ -196,6 +196,34 @@ describe("Zen conversation entry", () => {
     } finally { await zen.unmount(); }
   });
 
+  it("shows the current place with a count in the add menu and opens the others beneath it", async () => {
+    targets = [{ targetId: "laptop", label: "Laptop", online: true, implements: ["shell.exec"], platform: "linux",
+      ownerUid: 1000, ownerUsername: "hank", description: "", version: "0.6.2", lastSeenAt: 1 }];
+    const zen = await mountedZen();
+    try {
+      const within = (id: string) => collectNodes(zen.nodes().find((node) => node.props.id === id)!.props.children);
+      const toggle = () => within("zen-add-menu").find((node) => node.props.class === "zen-add-current")!;
+      const others = () => zen.nodes().find((node) => node.props.id === "zen-add-places")!;
+      await vi.waitFor(() => expect(toggle()).toBeDefined());
+      await act(() => zen.nodes().find((node) => node.type === "button" && node.props["aria-label"] === "Add to chat")!.props.onClick!());
+      expect(collectText(toggle())).toBe("Ship’s home + 1");
+      expect(toggle().props["aria-expanded"]).toBe(false);
+      expect(others().props.hidden).toBe(true);
+      expect(within("zen-add-places").filter((node) => node.props.role === "menuitemradio").map(collectText)).toEqual(["Laptop"]);
+
+      await act(() => toggle().props.onClick!());
+      expect(toggle().props["aria-expanded"]).toBe(true);
+      expect(others().props.hidden).toBe(false);
+      await act(() => within("zen-add-places").find((node) => node.props.role === "menuitemradio")!.props.onClick!());
+      expect(zen.props(PromptLine).place.id).toBe("laptop");
+      expect(zen.nodes().find((node) => node.props.id === "zen-add-menu")!.props.hidden).toBe(true);
+      expect(collectText(toggle())).toBe("Laptop + 1");
+
+      await act(() => zen.nodes().find((node) => node.type === "button" && node.props["aria-label"] === "Add to chat")!.props.onClick!());
+      expect(toggle().props["aria-expanded"]).toBe(false);
+    } finally { await zen.unmount(); }
+  });
+
   it("stages a request as editable text and sends only the edited message", async () => {
     const zen = await mountedZen();
     try {

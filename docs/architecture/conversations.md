@@ -454,8 +454,8 @@ attachment. Message contact finds a saved contact by name or handle, or looks up
 someone new by handle or GSV address; a saved contact opens their People
 conversation, and someone new gets a first-message request that the person reviews
 and sends themselves. On phones the menu also holds **connected machines**: the same
-places the connection selector lists on wider layouts, with the current one marked,
-and **connect new**, which opens the connect panel. The selector row is not shown on
+places the connection selector lists on wider layouts. The current place is shown with
+a count of the others, and pressing it opens them. Beneath is **connect new**, which opens the connect panel. The selector row is not shown on
 phones. Panels and **ask Ship** controls stage requests that keep the
 current text and attachments. The person can add details, remove the request, or send
 it normally. No selection creates a schedule, connects a computer or contacts another person.
