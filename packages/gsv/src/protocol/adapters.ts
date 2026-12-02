@@ -661,5 +661,6 @@ export interface AdapterGatewayInterface<Frame = AdapterGatewayFrame> {
 /** The name a person knows a messenger by, from its adapter id. */
 export function adapterDisplayName(adapter: string): string {
   if (adapter === "whatsapp") return "WhatsApp";
+  if (adapter === "imessage") return "iMessage";
   return adapter.charAt(0).toUpperCase() + adapter.slice(1);
 }

@@ -51,7 +51,7 @@ test("validates an open-ended adapter service descriptor", () => {
 });
 
 test("names each messenger as people know it", () => {
-  assert.deepEqual(["whatsapp", "telegram", "matrix"].map(adapterDisplayName), ["WhatsApp", "Telegram", "Matrix"]);
+  assert.deepEqual(["whatsapp", "imessage", "telegram", "matrix"].map(adapterDisplayName), ["WhatsApp", "iMessage", "Telegram", "Matrix"]);
 });
 
 test("validates structured adapter delivery context", () => {
