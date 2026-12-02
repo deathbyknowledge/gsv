@@ -38,7 +38,7 @@ export function useAppLocation() {
 }
 
 /** User navigation adds a destination; redirects replace only the current entry. `state` marks the new entry for its owner. */
-export function navigateApp(href: string, { replace = false, state }: { replace?: boolean; state?: Record<string, unknown> } = {}) {
+export function navigateApp(href: string, { replace = false, state }: { replace?: boolean; state?: Record<string, boolean> } = {}) {
   const destination = new URL(href, window.location.href);
   if (destination.origin !== window.location.origin) throw new Error("App navigation requires a local destination.");
   if (destination.href === window.location.href) return true;
@@ -51,7 +51,7 @@ export function navigateApp(href: string, { replace = false, state }: { replace?
 }
 
 /** Puts a parent destination beneath the current one, reached without passing through it, so going back lands there. */
-export function insertAppHistoryBeneath(href: string, state: Record<string, unknown>) {
+export function insertAppHistoryBeneath(href: string, state: Record<string, boolean>) {
   const index = appHistoryIndex() ?? 0;
   const current = window.location.href;
   window.history.replaceState(historyState(index), "", new URL(href, current).href);
