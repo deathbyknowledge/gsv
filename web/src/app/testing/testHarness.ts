@@ -8,6 +8,7 @@ import type { ProfilePicture } from "../features/instrument/people/profilePictur
 
 export type TestNodeProps = {
   "aria-label"?: string;
+  "aria-checked"?: boolean;
   "aria-expanded"?: boolean;
   expanded?: boolean;
   primary?: boolean;

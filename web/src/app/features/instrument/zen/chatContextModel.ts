@@ -6,7 +6,6 @@ import { fileRowLocation, type FileRowLocation } from "../fleet/fleetModel";
 export type ChatContext =
   | { kind: "activity"; request?: ActivityRequest }
   | { kind: "person"; url?: string }
-  | { kind: "files" }
   | { kind: "connect" }
   | { kind: "path"; location: FileRowLocation };
 

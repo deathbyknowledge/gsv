@@ -19,7 +19,6 @@ import "../people/people.css";
 const TITLES = {
   activity: "chat.panel.plans",
   person: "chat.panel.person",
-  files: "chat.panel.files",
   connect: "chat.panel.connect",
 } satisfies Record<Exclude<ChatContext["kind"], "path">, TextKey>;
 
@@ -58,8 +57,6 @@ export function ChatPanels({ context, active, account, targets, ready, onClose, 
       onAsk={onAsk} onFleet={onFleet} onDirty={setActivityDirty} /></RetainedView>
     <RetainedView active={open("person")}><ChatPerson account={account} request={person.current}
       onAsk={onAsk} onPeople={onPeople} onDirty={setPersonDirty} /></RetainedView>
-    <RetainedView active={open("files")}><ChatFiles targets={targets} ready={ready}
-      allowed={!!account && canConfigure(account, "fs.read")} onAsk={onAsk} /></RetainedView>
     <RetainedView active={open("connect")}><ConnectPlace account={account} targets={targets} ready={ready}
       onClose={onClose} onConnected={onConnected} /></RetainedView>
     <RetainedView active={open("path")}>{path.current && <ChatPath key={`${path.current.location.kind}:${path.current.location.target}:${path.current.location.path}`}
@@ -100,18 +97,4 @@ export function ChatPath({ location, targets, ready, allowed, onAsk, onFleet, on
   if (!place) return <p class="note">{t("chat.panel.noPlace")}</p>;
   return <div class="fleet-tree"><PlaceTree key={folder ?? ""} place={place} initialPath={folder ?? undefined}
     enabled={ready && place.online} onOpenFile={setFile} initiallyOpen /></div>;
-}
-
-function ChatFiles({ targets, ready, allowed, onAsk }: {
-  targets: readonly ConsoleTarget[];
-  ready: boolean;
-  allowed: boolean;
-  onAsk: (text: string) => void;
-}) {
-  const t = useT();
-  if (!allowed) return <p class="note">{t("chat.panel.noFiles")}</p>;
-  const places = orderPlaces([...targets]);
-  return <div class="fleet-tree">{places.map((place) =>
-    <PlaceTree key={place.id} place={place} enabled={ready && place.online}
-      onOpenFile={(file) => onAsk(`Use this file as context: @${file.target} ${file.path}`)} />)}</div>;
 }

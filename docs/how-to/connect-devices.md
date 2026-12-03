@@ -4,7 +4,7 @@ This is the distributed part. Each connection becomes part of one computer your 
 
 ## Connect a computer
 
-In Chat, choose **+ → connect a computer**, or ask Ship directly. The shortcut fills the composer with editable text; add a name and say whether it runs
+Ask Ship in Chat to connect a computer; give it a name and say whether it runs
 macOS, Linux or Windows. Ship can create the invitation and share the install and
 `gsv pair CODE` commands for you to run on that computer, each in its own code
 block with a copy button. If Ship is already installed,
@@ -31,7 +31,6 @@ shows whether it is online; tap the row for details and **browse files**.
 Responsibilities and routines open from the activity line above Chat's prompt.
 In a connection’s file list, **../** moves up from the
 current starting folder and stops at that connection’s filesystem root.
-**Chat → + → reference a file** selects a file into your draft in one tap.
 A path Ship writes in Chat opens over the chat: tap it to open the file's preview, or the
 folder's file list, from the cloud home without leaving the conversation.
 The preview shows the file itself: Markdown rendered as a document, other text as a

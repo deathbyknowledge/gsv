@@ -49,9 +49,11 @@ and Esteve decides whether to accept. A handle resolves once its Ship has publis
 You can send 50 new message requests a day.
 An unavailable profile does not establish whether the Ship exists: the handle may
 be mistyped, the Ship elsewhere, or its profile not yet published.
-Chat’s **+ → find a person** uses the same lookup and lets you mention the profile
-in your draft without contacting them. Review the profile and your prefilled display
-name, choose who handles new messages, then send a first message.
+Chat’s **+ → message contact** filters your saved contacts as you type and opens
+their conversation, or uses the same lookup for a handle or address you have not
+saved; you can also mention the profile in your draft without contacting them. For
+someone new, review the profile and your prefilled display name, choose who handles
+new messages, then send a first message.
 They make their own handling choice when accepting, or can decline it. Acceptance keeps that first message in the same
 conversation, opens it directly, and enables further messages and attachments.
 
