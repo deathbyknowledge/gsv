@@ -1,6 +1,7 @@
+import { runInDurableObject } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 import {
-  callsTo, contents, gatewayCalls, inbound, linked, peerState, person, plan, received, send, sendblueState, text, webhook, wrote,
+  bindings, callsTo, contents, gatewayCalls, inbound, INSTALLATION, linked, peerState, person, plan, received, send, sendblueState, text, webhook, wrote,
 } from "./fixture";
 
 const picture = (bytes = [1, 2, 3], filename = "photo.jpg") => ({
@@ -63,6 +64,33 @@ describe("iMessage delivery", () => {
     const broken = new ReadableStream<Uint8Array>({ pull: (controller) => controller.error(new Error("simulated body failure")) });
     const result = await send(to, "Here it is.", { ...picture([1, 2, 3]), body: { stream: broken, length: 3 } });
     expect(result).toMatchObject({ ok: false, retryable: true, error: "Could not read iMessage media body", diagnostics: { exceptionMessage: expect.any(String) } });
+  });
+
+  it("tries again later when its route can't be read just before Sendblue is called", async () => {
+    const to = await linked();
+    const peer = bindings.MANAGED_IMESSAGE_PEER.getByName(`managed:${to.actorId}`);
+    const message = {
+      deliveryId: `delivery-${crypto.randomUUID()}`, routeGeneration: to.route.generation,
+      surface: { kind: "dm" as const, id: to.actorId }, actorId: to.actorId, text: "Still there?",
+    };
+    await runInDurableObject(peer, async (instance, state) => {
+      const get = state.storage.get.bind(state.storage);
+      let reads = 0;
+      // The send reads its state three times before calling Sendblue; only the read in that call fails.
+      const failing = vi.spyOn(state.storage, "get").mockImplementation(async (key: string) => {
+        if (key === "managed_imessage_peer:v1:state" && ++reads > 3) throw new Error("storage unavailable");
+        return await get(key);
+      });
+      try {
+        expect(await instance.sendMessage(INSTALLATION, message)).toMatchObject({
+          ok: false, retryable: true, diagnostics: { exceptionCause: "storage unavailable" },
+        });
+      } finally {
+        failing.mockRestore();
+      }
+      expect(await instance.sendMessage(INSTALLATION, message)).toMatchObject({ ok: true });
+    });
+    expect(contents(await received(to.actorId)).at(-1)).toBe("Still there?");
   });
 
   it("sends a link to a file it holds no bytes of", async () => {

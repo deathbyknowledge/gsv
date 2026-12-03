@@ -964,10 +964,16 @@ export class ManagedIMessagePeer extends DurableObject<ManagedIMessagePeerEnv> {
     context: ResponseContext = owner ? { kind: "installation", installationId: owner.installationId, generation: owner.generation } : { kind: "platform" },
   ): SendblueFetch {
     return async (input, init) => {
+      let state: ManagedIMessagePeerState;
+      try {
+        state = await this.requireState();
+      } catch (error) {
+        throw new SendblueApiError("iMessage delivery route is unavailable", "retryable", undefined, undefined, undefined, { cause: error });
+      }
       let issue: string | null;
       try {
         this.retirement.requireLive(owner);
-        issue = this.deliveryContextIssue(await this.requireState(), context);
+        issue = this.deliveryContextIssue(state, context);
       } catch {
         issue = "iMessage route changed before delivery";
       }
