@@ -99,6 +99,13 @@ describe("Slack delivery", () => {
     expect(provider).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps the cause when the delivery ledger can't claim a send", async () => {
+    const deliveries = ledger();
+    vi.spyOn(deliveries, "claim").mockRejectedValueOnce(new Error("storage unavailable"));
+    await expect(deliverSlackMessage(deliveries, "xoxb-valid-token-value", publicMessage, undefined, { attributedActorId: "UALICE01", slackFetch: vi.fn() }))
+      .resolves.toMatchObject({ ok: false, retryable: true, diagnostics: { exceptionMessage: "storage unavailable" } });
+  });
+
   it("does not prefix private output", async () => {
     const provider = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
       expect(JSON.parse(String(init?.body)).text).toBe("Private answer");

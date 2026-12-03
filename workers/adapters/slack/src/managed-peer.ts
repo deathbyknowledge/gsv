@@ -1,3 +1,4 @@
+import { exceptionDiagnostics } from "../../../../packages/gsv/src/diagnostics.js";
 import { AdapterRetirement, type AdapterDataScope } from "../../shared/src/retirement";
 import { AdapterPeerRetirement } from "../../shared/src/peer-retirement";
 import type { InstallationDeletionRequest } from "../../../../packages/gsv/src/services/lifecycle.js";
@@ -1012,9 +1013,9 @@ export class ManagedSlackPeer extends DurableObject<ManagedSlackPeerEnv> {
         maxBytes: SAFE_MATERIALIZED_MEDIA_TOTAL_BYTES,
         maxPartBytes: SAFE_MATERIALIZED_MEDIA_PART_BYTES,
       });
-    } catch {
+    } catch (error) {
       logSlackFileDeliveryFailure("media_read", "retryable");
-      return { ok: false, error: "Could not read Slack media body", retryable: true };
+      return { ok: false, error: "Could not read Slack media body", retryable: true, diagnostics: exceptionDiagnostics(error) };
     }
     let uploadFiles: ReturnType<typeof prepareSlackUploadFiles>;
     try {
@@ -1038,16 +1039,16 @@ export class ManagedSlackPeer extends DurableObject<ManagedSlackPeerEnv> {
         },
         mediaBytes,
       );
-    } catch {
+    } catch (error) {
       logSlackFileDeliveryFailure("fingerprint", "retryable");
-      return { ok: false, error: "Could not fingerprint Slack delivery", retryable: true };
+      return { ok: false, error: "Could not fingerprint Slack delivery", retryable: true, diagnostics: exceptionDiagnostics(error) };
     }
     let claim;
     try {
       claim = await this.deliveries.claim(message.deliveryId, fingerprint, owner);
-    } catch {
+    } catch (error) {
       logSlackFileDeliveryFailure("ledger_claim", "retryable");
-      return { ok: false, error: "Slack delivery ledger unavailable", retryable: true };
+      return { ok: false, error: "Slack delivery ledger unavailable", retryable: true, diagnostics: exceptionDiagnostics(error) };
     }
     if (!claim.claimed) {
       if (hasFiles && !claim.result.ok) {
