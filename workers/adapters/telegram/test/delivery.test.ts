@@ -46,6 +46,21 @@ it.each([undefined, 0, 1])("resumes the original paragraph partition after an up
   expect(await sentTexts(actorId)).toEqual(paragraphs.slice(formatVersion === 1 ? 1 : 2));
 });
 
+it("keeps the cause when the delivery ledger can't claim a send", async () => {
+  const { peer, route, message } = await seed("92345");
+  await runInDurableObject(peer, async (instance) => {
+    // SAFETY: inject a storage failure at the instance's private ledger boundary.
+    const claim = vi.spyOn(instance["deliveries"], "claim").mockRejectedValueOnce(new Error("storage unavailable"));
+    try {
+      expect(await instance.sendMessage(route.installationId, message)).toMatchObject({
+        ok: false, retryable: true, diagnostics: { exceptionMessage: "storage unavailable" },
+      });
+    } finally {
+      claim.mockRestore();
+    }
+  });
+});
+
 it.each([
   ["recordProgress", "22345", false],
   ["succeed", "32345", false],

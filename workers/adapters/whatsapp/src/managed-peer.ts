@@ -1109,8 +1109,8 @@ export class ManagedWhatsAppPeer extends DurableObject<ManagedWhatsAppPeerEnv> {
         maxBytes: SAFE_MATERIALIZED_MEDIA_TOTAL_BYTES,
         maxPartBytes: SAFE_MATERIALIZED_MEDIA_PART_BYTES,
       });
-    } catch {
-      return { ok: false, error: "Could not read WhatsApp media body", retryable: true };
+    } catch (error) {
+      return { ok: false, error: "Could not read WhatsApp media body", retryable: true, diagnostics: exceptionDiagnostics(error) };
     }
 
     let fingerprint: string;
@@ -1119,14 +1119,14 @@ export class ManagedWhatsAppPeer extends DurableObject<ManagedWhatsAppPeerEnv> {
         whatsAppFingerprintMessage(message, options),
         mediaBytes,
       );
-    } catch {
-      return { ok: false, error: "Could not fingerprint WhatsApp delivery", retryable: true };
+    } catch (error) {
+      return { ok: false, error: "Could not fingerprint WhatsApp delivery", retryable: true, diagnostics: exceptionDiagnostics(error) };
     }
     let claim;
     try {
       claim = await this.deliveries.claim(message.deliveryId, fingerprint, owner);
-    } catch {
-      return { ok: false, error: "WhatsApp delivery ledger unavailable", retryable: true };
+    } catch (error) {
+      return { ok: false, error: "WhatsApp delivery ledger unavailable", retryable: true, diagnostics: exceptionDiagnostics(error) };
     }
     if (!claim.claimed) return claim.result;
     // A delivery that already sent part of itself resumes with the partition it began with.

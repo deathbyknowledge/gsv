@@ -1,3 +1,4 @@
+import { exceptionDiagnostics } from "../../../../packages/gsv/src/diagnostics.js";
 import {
   DeliveryLedger,
   fingerprintOutboundDelivery,
@@ -80,8 +81,8 @@ export async function deliverSlackMessage(
       maxBytes: SAFE_MATERIALIZED_MEDIA_TOTAL_BYTES,
       maxPartBytes: SAFE_MATERIALIZED_MEDIA_PART_BYTES,
     });
-  } catch {
-    return { ok: false, error: "Could not read Slack media body", retryable: true };
+  } catch (error) {
+    return { ok: false, error: "Could not read Slack media body", retryable: true, diagnostics: exceptionDiagnostics(error) };
   }
   let uploadFiles: SlackUploadFile[];
   try {
@@ -98,14 +99,14 @@ export async function deliverSlackMessage(
         ? `${renderedText}\n\n[gsv-slack-blocks:${JSON.stringify(options.blocks)}]`
         : renderedText,
     }, mediaBytes);
-  } catch {
-    return { ok: false, error: "Could not fingerprint Slack delivery", retryable: true };
+  } catch (error) {
+    return { ok: false, error: "Could not fingerprint Slack delivery", retryable: true, diagnostics: exceptionDiagnostics(error) };
   }
   let claim;
   try {
     claim = await deliveries.claim(message.deliveryId, fingerprint);
-  } catch {
-    return { ok: false, error: "Slack delivery ledger unavailable", retryable: true };
+  } catch (error) {
+    return { ok: false, error: "Slack delivery ledger unavailable", retryable: true, diagnostics: exceptionDiagnostics(error) };
   }
   if (!claim.claimed) return claim.result;
 
