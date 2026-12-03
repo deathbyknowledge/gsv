@@ -11,9 +11,11 @@ import { Alert } from "../../../../components/ui/Alert";
 import { Button } from "../../../../components/ui/Button";
 import type { ConsoleIdentityLink } from "../../../../domain/system/consoleModels";
 import { LinkQrCode } from "./LinkQrCode";
-import { MessengerSteps, type MessengerChoice } from "./MessengerSteps";
+import type { MessengerChoice } from "./messengerChat";
+import { MessengerSteps } from "./MessengerSteps";
 
 const CODES = ["ABCD-EFGH-JKLM", "NPQR-STUV-WXYZ"];
+const NAMES = { whatsapp: "WhatsApp", telegram: "Telegram" } satisfies Record<MessengerChoice, string>;
 
 let tree: ComponentChildren;
 let root: ReturnType<typeof createTestRoot> | null = null;
@@ -33,7 +35,7 @@ const connected: GsvClientStatus = { state: "connected", url: "wss://space.examp
 function Harness() {
   const [, setTick] = useState(0);
   rerender = () => setTick((tick) => tick + 1);
-  tree = MessengerSteps({ adapter, name: adapter === "whatsapp" ? "WhatsApp" : "Telegram", linked, disabled: false, direct, links, onRefreshLinks, doneLabel: "OPEN CHAT HERE", onFinish });
+  tree = MessengerSteps({ adapter, name: NAMES[adapter], linked, disabled: false, direct, links, onRefreshLinks, doneLabel: "OPEN CHAT HERE", onFinish });
   return null;
 }
 async function mount() {

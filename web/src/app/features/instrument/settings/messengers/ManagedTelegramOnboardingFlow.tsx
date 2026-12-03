@@ -18,6 +18,7 @@ import {
   useInspectConsoleAdapterPairing,
 } from "../../../../services/system/useConsoleData";
 import { MESSENGER_CAPABILITIES, adapterDocUrl } from "./messengerDocs";
+import { isMessengerChoice, type MessengerChoice } from "./messengerChat";
 import { MessengerLinkFlow } from "./MessengerLinkFlow";
 import { useT } from "../../../../i18n/locale";
 
@@ -34,7 +35,7 @@ type ManagedTelegramOnboardingFlowProps = {
 };
 
 /** Messengers paired through the operator-owned application. */
-export type ManagedMessengerId = "telegram" | "slack" | "discord" | "whatsapp";
+export type ManagedMessengerId = MessengerChoice | "slack" | "discord";
 
 type ManagedMessengerOnboardingFlowProps = Omit<ManagedTelegramOnboardingFlowProps, "dependencies"> & {
   adapterId: ManagedMessengerId;
@@ -90,8 +91,7 @@ export function ManagedWhatsAppOnboardingFlow({ dependencies = defaultDependenci
  */
 function ManagedMessengerOnboardingFlow({ adapterId, disabled = false, ...props }: ManagedMessengerOnboardingFlowProps): JSX.Element {
   const info = props.dependencies.useConsoleAdapterPairingInfo(adapterId);
-  const fromLinks = info.data ? info.data.pairingLinks === true : adapterId === "whatsapp" || adapterId === "telegram";
-  return fromLinks
+  return isMessengerChoice(adapterId) && (!info.data || info.data.pairingLinks === true)
     ? <MessengerLinkFlow adapterId={adapterId} platform={PLATFORM_NAMES[adapterId]} info={info} disabled={disabled} {...props} />
     : <MessengerCodeFlow adapterId={adapterId} info={info} disabled={disabled} {...props} />;
 }

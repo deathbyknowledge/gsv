@@ -13,12 +13,8 @@ import { messengerLinkName } from "../messengerConnectionsService";
 import { LinkQrCode } from "./LinkQrCode";
 import { useMessengerLink } from "./useMessengerLink";
 import { messengerUnavailable, serviceNoticeText } from "../../../../services/deployment";
-import {
-  whatsAppNumberFromChatUrl,
-  whatsAppReachNotice,
-} from "./whatsapp";
-
-export type MessengerChoice = "whatsapp" | "telegram";
+import { messengerChat, type MessengerChoice } from "./messengerChat";
+import { whatsAppReachNotice } from "./whatsapp";
 
 type Props = {
   adapter: MessengerChoice;
@@ -55,12 +51,8 @@ export function MessengerSteps({ adapter, name, linked, disabled, direct = false
   // Opening the messenger moves the filled button on to what happens next.
   const [launched, setLaunched] = useState(false);
 
-  const isWhatsApp = adapter === "whatsapp";
-  const number = isWhatsApp ? whatsAppNumberFromChatUrl(pairing.link?.url ?? info.data?.installUrl) : "";
-  const bot = info.data?.botUsername?.replace(/^@/, "") ?? "";
-  const chatUrl = isWhatsApp ? number && `https://wa.me/${number.slice(1)}` : bot && `https://t.me/${bot}`;
-  const destination = isWhatsApp ? number || t("settings.pairing.shipNumber") : bot ? `@${bot}` : t("settings.pairing.shipBot");
-  const unreachable = isWhatsApp ? info.data?.unreachableCallingCodes ?? [] : [];
+  const chat = messengerChat(adapter, info.data, pairing.link?.url, t);
+  const unreachable = adapter === "whatsapp" ? info.data?.unreachableCallingCodes ?? [] : [];
   const code = pairing.link?.code ?? "";
   const copy = useCodeCopy(() => code, code);
   const copyLabel = useCodeCopyOutcome(copy.state) || t("settings.logs.copy");
@@ -83,7 +75,7 @@ export function MessengerSteps({ adapter, name, linked, disabled, direct = false
       </div>}
       {pairing.error && <Alert variant="error" text={pairing.error} />}
       <div class="messenger-actions">
-        <Button variant="primary" href={chatUrl} label={open} disabled={disabled || !chatUrl} onClick={onFinish} />
+        <Button variant="primary" href={chat.url} label={open} disabled={disabled || !chat.url} onClick={onFinish} />
         <Button variant="secondary" label={doneLabel} disabled={disabled} onClick={onFinish} />
       </div>
     </div>;
@@ -105,7 +97,7 @@ export function MessengerSteps({ adapter, name, linked, disabled, direct = false
     {problems}
     {retry ? newLink : <Button variant="primary" block href={pairing.waiting ? pairing.link?.url : undefined}
       label={t("onboarding.surface.continueTo", { name })} disabled={disabled || !pairing.waiting} />}
-    <p class="gsv-cf-note gsv-prose">{t(isWhatsApp ? "onboarding.surface.pressSend" : "onboarding.surface.pressStart")}</p>
+    <p class="gsv-cf-note gsv-prose">{t(chat.press)}</p>
   </div>;
 
   return <ol class="gsv-cf-rail messenger-steps">
@@ -116,7 +108,7 @@ export function MessengerSteps({ adapter, name, linked, disabled, direct = false
       </span>
       <div class="gsv-cf-rail-body">
         <p class="messenger-step-title gsv-prose-lead">{t("onboarding.surface.sendStep", { platform: name })}</p>
-        <p class="gsv-cf-note gsv-prose">{t(isWhatsApp ? "settings.pairing.linkWhatsappStart" : "settings.pairing.linkTelegramStart")}</p>
+        <p class="gsv-cf-note gsv-prose">{t(chat.start, { platform: name })}</p>
         {problems}
         {retry ? newLink
           : <Button variant={second ? "secondary" : "primary"} href={pairing.waiting ? pairing.link?.url : undefined}
@@ -128,6 +120,7 @@ export function MessengerSteps({ adapter, name, linked, disabled, direct = false
           <p class="gsv-cf-note gsv-prose gsv-cf-scan-hint">{t("settings.pairing.scan", { platform: name })}</p>
         </div>}
         {whatsAppReachNotice(unreachable, t)}
+        {chat.note && <p class="gsv-cf-note gsv-prose">{t(chat.note)}</p>}
       </div>
     </li>
     <li class="gsv-cf-rail-step" aria-current={second ? "step" : undefined}>
@@ -140,7 +133,7 @@ export function MessengerSteps({ adapter, name, linked, disabled, direct = false
         <details class="gsv-cf-aside gsv-prose messenger-trouble">
           <summary>{t("onboarding.surface.trouble")}</summary>
           {pairing.waiting && pairing.link && <div class="messenger-trouble-line">
-            <p>{t("settings.pairing.linkManual", { code: pairing.link.code, destination, platform: name })}</p>
+            <p>{t("settings.pairing.linkManual", { code: pairing.link.code, destination: chat.destination, platform: name })}</p>
             <Button variant="link" label={copyLabel} onClick={copy.copy} />
           </div>}
           <p>{t("settings.pairing.linkMove", { platform: name })}</p>

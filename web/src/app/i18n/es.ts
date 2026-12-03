@@ -475,7 +475,7 @@ export const es = {
   "settings.pairing.installDiscord": "Instala la app de Ship en tu servidor y menciona a @Ship en un canal o escríbele directamente. Ship te envía por mensaje directo un código de vinculación temporal.",
   "settings.pairing.installSlack": "Instala la app de Ship en tu espacio de trabajo y menciona a @Ship en un canal o escríbele directamente. Ship te envía por mensaje directo un código de vinculación temporal.",
   "settings.pairing.blurbLink": "Envía un mensaje desde {platform} y quedará conectado a tu Ship.",
-  "settings.pairing.linkWhatsappStart": "Al pulsar \"Abrir WhatsApp\" se abre un mensaje para Ship con tu código de un solo uso. Envíalo y esta página se conectará sola.",
+  "settings.pairing.linkMessageStart": "Al pulsar \"Abrir {platform}\" se abre un mensaje para Ship con tu código de un solo uso. Envíalo y esta página se conectará sola.",
   "settings.pairing.linkTelegramStart": "Al pulsar \"Abrir Telegram\" se abre el bot de Ship con tu código de un solo uso. Pulsa Iniciar y esta página se conectará sola.",
   "settings.pairing.waiting": "Esperando tu mensaje. Este enlace sirve una sola vez, durante 10 minutos.",
   "settings.pairing.linkExpired": "Este enlace ha caducado. Crea otro para conectar.",

@@ -12,6 +12,7 @@ import { refreshMessengerConnections } from "../wire/messengerSync";
 import { MessengerPairing } from "./Telegram";
 import { MessengerIcon } from "../onboarding/MessengerIcon";
 import { MessengerCard } from "./messengers/MessengerCard";
+import { isMessengerChoice } from "./messengers/messengerChat";
 import { MessengerSteps } from "./messengers/MessengerSteps";
 import type { ManagedMessengerId } from "./messengers/ManagedTelegramOnboardingFlow";
 import { loadMessengerConnections, messengerConnectionStatus, messengerLinkName, type MessengerConnectionStatus } from "./messengerConnectionsService";
@@ -21,7 +22,8 @@ import { useT, type TextKey } from "../../../i18n/locale";
 import { PageHeading } from "../../../components/ui/PageHeading";
 import { messengerUnavailable } from "../../../services/deployment";
 
-const MESSENGERS: ReadonlyArray<{ id: ManagedMessengerId; name: string; blurb: TextKey }> = [
+/** `optional` ones are named only where the operator offers them, or someone is still connected. */
+const MESSENGERS: ReadonlyArray<{ id: ManagedMessengerId; name: string; blurb: TextKey; optional?: true }> = [
   { id: "whatsapp", name: "WhatsApp", blurb: "settings.messengers.whatsapp" },
   { id: "telegram", name: "Telegram", blurb: "settings.messengers.telegram" },
   { id: "slack", name: "Slack", blurb: "settings.messengers.slack" },
@@ -82,9 +84,10 @@ export function MessengerConnections({ account, active }: Pick<SettingsSectionPr
     <SettingsError error={connections.error ?? unlink.error} />
     {connections.isPending && connected && canList && <LoadingState variant="panel">{t("settings.messengers.loading")}</LoadingState>}
     {connections.isError && <button class="settings-text-action" disabled={!connected || connections.isFetching} onClick={() => void connections.refetch()}>{t("common.tryAgain")}</button>}
-    {connections.data && MESSENGERS.map(({ id, name, blurb }) => {
+    {connections.data && MESSENGERS.map(({ id, name, blurb, optional }) => {
       const adapter = connections.data.adapters.find((entry) => entry.adapter === id);
       const links = connections.data.links.filter((entry) => entry.adapter === id);
+      if (optional && !adapter?.enabled && links.length === 0) return null;
       const unavailable = messengerUnavailable(id);
       const statuses = links.map((link) => messengerConnectionStatus(adapter, link.accountId));
       // The card names the worst state among its accounts.
@@ -93,7 +96,6 @@ export function MessengerConnections({ account, active }: Pick<SettingsSectionPr
       const canPair = adapter?.canLink === true;
       const comingSoon = id === "slack" || id === "discord";
       const canConnect = !comingSoon && connected && canPair && available && !unlink.isPending;
-      const fromLink = id === "whatsapp" || id === "telegram";
       return <MessengerCard key={id} id={id} name={name} sub={t(blurb)} icon={<MessengerIcon id={id} size={24} />}
         action={comingSoon ? undefined : links.length ? t("settings.messengers.connectAnother") : t("settings.messengers.connect", { name })}
         status={comingSoon
@@ -131,7 +133,7 @@ export function MessengerConnections({ account, active }: Pick<SettingsSectionPr
           </li>;
         })}</ul>}
         </>}>
-        {!unavailable && pairing === id && (fromLink
+        {!unavailable && pairing === id && (isMessengerChoice(id)
           ? <MessengerSteps adapter={id} name={name} linked={false} disabled={!connected || !canPair || !available} links={connections.data.links}
             onRefreshLinks={() => { void connections.refetch(); }} doneLabel={t("settings.pairing.done")}
             onFinish={() => { setPairing(null); void refreshMessengerConnections(cache); }} />

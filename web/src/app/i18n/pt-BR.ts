@@ -480,7 +480,7 @@ export const ptBR = {
   "settings.pairing.installDiscord": "Instale o app do Ship no seu servidor e mencione @Ship em um canal ou envie uma mensagem direta a ele. O Ship envia a você um código de vinculação temporário por mensagem direta.",
   "settings.pairing.installSlack": "Instale o app do Ship no seu espaço de trabalho e mencione @Ship em um canal ou envie uma mensagem direta a ele. O Ship envia a você um código de vinculação temporário por mensagem direta.",
   "settings.pairing.blurbLink": "Envie uma mensagem pelo {platform} e ele se conecta ao seu Ship.",
-  "settings.pairing.linkWhatsappStart": "Ao clicar em \"Abrir WhatsApp\", abre-se uma mensagem para o Ship com seu código de uso único. Envie e esta página se conecta sozinha.",
+  "settings.pairing.linkMessageStart": "Ao clicar em \"Abrir {platform}\", abre-se uma mensagem para o Ship com seu código de uso único. Envie e esta página se conecta sozinha.",
   "settings.pairing.linkTelegramStart": "Ao clicar em \"Abrir Telegram\", abre-se o bot do Ship com seu código de uso único. Toque em Começar e esta página se conecta sozinha.",
   "settings.pairing.waiting": "Aguardando sua mensagem. Este link funciona uma vez, por 10 minutos.",
   "settings.pairing.linkExpired": "Este link expirou. Crie outro para conectar.",

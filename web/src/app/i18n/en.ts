@@ -474,7 +474,7 @@ export const en = {
   "settings.pairing.installDiscord": "Install the Ship app in your server, then mention @Ship in a channel or message it directly. Ship sends you a short-lived pairing code by DM.",
   "settings.pairing.installSlack": "Install the Ship app in your workspace, then mention @Ship in a channel or message it directly. Ship sends you a short-lived pairing code by DM.",
   "settings.pairing.blurbLink": "Send one message from {platform}, and it connects to your Ship.",
-  "settings.pairing.linkWhatsappStart": "Clicking \"Open WhatsApp\" opens a message to Ship with your one-time code. Send it, and this page connects on its own.",
+  "settings.pairing.linkMessageStart": "Clicking \"Open {platform}\" opens a message to Ship with your one-time code. Send it, and this page connects on its own.",
   "settings.pairing.linkTelegramStart": "Clicking \"Open Telegram\" opens the Ship bot with your one-time code. Tap Start, and this page connects on its own.",
   "settings.pairing.waiting": "Waiting for your message. This link works once, for 10 minutes.",
   "settings.pairing.linkExpired": "This link expired. Make a new one to connect.",

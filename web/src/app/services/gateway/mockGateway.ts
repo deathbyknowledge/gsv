@@ -1479,8 +1479,8 @@ function route(socket: MockSocket, id: string, call: string, args: JsonValue): s
       const { adapter } = z.object({ adapter: z.string() }).parse(args);
       const code = Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[byte & 31]).join("");
       const createdAt = Date.now();
-      const url = adapter === "whatsapp"
-        ? `https://wa.me/31612345678?text=${encodeURIComponent(`Connect my Ship ${code.replace(/(.{4})(?=.)/g, "$1-")}`)}`
+      const words = encodeURIComponent(`Connect my Ship ${code.replace(/(.{4})(?=.)/g, "$1-")}`);
+      const url = adapter === "whatsapp" ? `https://wa.me/31612345678?text=${words}`
         : `https://t.me/ShipMockBot?start=${code}`;
       // Opening this link stands in for sending its message, without leaving for the real messenger:
       // a moment later the Kernel announces the new connection.
@@ -1491,7 +1491,7 @@ function route(socket: MockSocket, id: string, call: string, args: JsonValue): s
         window.setTimeout(() => {
           messengerLinks = messengerLinks.filter((link) => link.adapter !== adapter);
           messengerLinks.push({ adapter, accountId: `mock-${adapter}`, actorId: adapter === "whatsapp" ? "31612345678" : "351913787780", uid: OWNER.uid, linkedByUid: OWNER.uid,
-            createdAt: Date.now(), linkedAt: Date.now(), actorName: "Esteve", actorHandle: adapter === "whatsapp" ? "+31•••••••78" : "@esteve" });
+            createdAt: Date.now(), linkedAt: Date.now(), actorName: "Esteve", actorHandle: adapter === "whatsapp" ? "+31•••••••78" : adapter === "telegram" ? "@esteve" : undefined });
           broadcast("adapter.status", { adapter, accountId: `mock-${adapter}` });
         }, 2_000);
       };
