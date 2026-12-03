@@ -721,16 +721,16 @@ export class ManagedIMessagePeer extends DurableObject<ManagedIMessagePeerEnv> {
     let mediaBytes: Array<Uint8Array | undefined>;
     try {
       mediaBytes = await readAdapterMediaBody(media, body, { signal: owner ? this.retirement.signal(owner) : undefined, ...limits });
-    } catch {
-      return { ok: false, error: "Could not read iMessage media body", retryable: true };
+    } catch (error) {
+      return { ok: false, error: "Could not read iMessage media body", retryable: true, diagnostics: exceptionDiagnostics(error) };
     }
 
     let claim;
     try {
       const fingerprint = await fingerprintOutboundDelivery(message, mediaBytes);
       claim = await this.deliveries.claim(message.deliveryId, fingerprint, owner);
-    } catch {
-      return { ok: false, error: "iMessage delivery ledger unavailable", retryable: true };
+    } catch (error) {
+      return { ok: false, error: "iMessage delivery ledger unavailable", retryable: true, diagnostics: exceptionDiagnostics(error) };
     }
     if (!claim.claimed) return claim.result;
     const { attemptId, progress } = claim;

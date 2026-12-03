@@ -58,6 +58,13 @@ describe("iMessage delivery", () => {
     expect((await received(to.actorId)).at(-1)?.mediaUrl).toMatch(/-scan\.pdf$/);
   });
 
+  it("keeps the cause when an attachment's bytes break off", async () => {
+    const to = await linked();
+    const broken = new ReadableStream<Uint8Array>({ pull: (controller) => controller.error(new Error("simulated body failure")) });
+    const result = await send(to, "Here it is.", { ...picture([1, 2, 3]), body: { stream: broken, length: 3 } });
+    expect(result).toMatchObject({ ok: false, retryable: true, error: "Could not read iMessage media body", diagnostics: { exceptionMessage: expect.any(String) } });
+  });
+
   it("sends a link to a file it holds no bytes of", async () => {
     const to = await linked();
     expect(await send(to, "The report:", { media: [{ type: "document", mimeType: "application/pdf", filename: "report.pdf", url: "https://files.example/report.pdf" }] })).toMatchObject({ ok: true });
