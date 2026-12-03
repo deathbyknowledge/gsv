@@ -165,6 +165,17 @@ describe("iMessage pairing", () => {
     expect((await peerState(actorId))?.activeRoute).toMatchObject({ installationId: "installation_second", generation: route.generation });
   });
 
+  it("hears a numbered answer to the move question ahead of a message the Kernel hasn't taken", async () => {
+    const { actorId } = await linked();
+    expect(await webhook(text(actorId, "__gateway_unavailable__"))).toBe(200);
+    const link = await mintLink("installation_second", "https://second.gsv.space");
+    expect(await webhook(text(actorId, link.words))).toBe(200);
+    await vi.waitFor(async () => expect(contents(await received(actorId)).at(-1)).toContain("1. Move it\n2. Keep it"));
+    expect(await webhook(text(actorId, "1"))).toBe(200);
+    const route = await completePairing(link.code, "installation_second", "https://second.gsv.space");
+    expect((await peerState(actorId))?.activeRoute).toMatchObject({ installationId: "installation_second", generation: route.generation });
+  });
+
   it("says why the Kernel refused a link", async () => {
     await setRedeemResult({ paired: false, reason: "refused", message: "Someone else uses it." });
     try {

@@ -168,25 +168,24 @@ export class ManagedIMessagePeer extends DurableObject<ManagedIMessagePeerEnv> {
     const now = Date.now();
     const source = event.kind === "message" ? event.inbound : event.source;
     const deliveryId = event.kind === "message" ? event.inbound.deliveryId : event.deliveryId;
-    const route = await this.ctx.storage.transaction(async (txn) => {
-      const state = await txn.get<ManagedIMessagePeerState>(STATE_KEY);
-      if (state && await this.inboundDeliveries.isRecorded(deliveryId, txn)) {
-        return { route: state.activeRoute, move: state.linkMove };
-      }
+    const state = await this.ctx.storage.transaction(async (txn) => {
+      const current = await txn.get<ManagedIMessagePeerState>(STATE_KEY);
+      if (current && await this.inboundDeliveries.isRecorded(deliveryId, txn)) return current;
       // An SMS never names the person's latest iMessage, which tapbacks and quotes answer.
-      const next = observeIMessageEvent(state, source, event.kind === "message" ? event.inbound.messageId : undefined, now);
+      const next = observeIMessageEvent(current, source, event.kind === "message" ? event.inbound.messageId : undefined, now);
       await txn.put(STATE_KEY, next);
-      return { route: next.activeRoute, move: next.linkMove };
+      return next;
     });
-    if (route.route && this.retirement.retired(route.route)) return { ok: true };
+    const route = state.activeRoute;
+    if (route && this.retirement.retired(route)) return { ok: true };
     const payload: InboundPayload = event.kind === "message"
-      ? { kind: "message", inbound: event.inbound, routeGeneration: route.route?.generation }
+      ? { kind: "message", inbound: event.inbound, routeGeneration: route?.generation }
       : { kind: "sms", source: event.source, deliveryId };
-    await this.inboundDeliveries.enqueueAndArm(deliveryId, payload, now + INBOUND_WAKE_DELAY_MS, route.route ?? null);
+    await this.inboundDeliveries.enqueueAndArm(deliveryId, payload, now + INBOUND_WAKE_DELAY_MS, route ?? null);
     // Connecting, or answering whether to move to another Ship, goes ahead of the queue, so a
     // reply still waiting on Sendblue or the Ship does not hold it up.
     const text = event.kind === "message" ? event.inbound.text : "";
-    const ahead = isManagedIMessagePairCommand(text) || pairingLinkCode(text) !== null || answersLinkMove(route.move, text);
+    const ahead = isManagedIMessagePairCommand(text) || pairingLinkCode(text) !== null || answersMove(state, text);
     this.ctx.waitUntil((async () => {
       if (ahead) await this.attemptInbound(deliveryId);
       await this.drainInbound();
@@ -565,7 +564,7 @@ export class ManagedIMessagePeer extends DurableObject<ManagedIMessagePeerEnv> {
     const state = await this.requireState();
     const move = state.linkMove;
     // The delivery whose "Move it" is connecting still answers the question once it has expired.
-    if (move && (move.answeredBy === inbound.deliveryId || answersLinkMove(move, inbound.text) || answersLinkMove(move, numberedMoveAnswer(state, inbound.text)))) {
+    if (move && (move.answeredBy === inbound.deliveryId || answersMove(state, inbound.text))) {
       const answer = answersLinkMove(move, inbound.text) ? inbound.text : numberedMoveAnswer(state, inbound.text);
       const keep = keepsLink(answer);
       const answered = await this.ctx.storage.transaction(async (txn) => {
@@ -993,6 +992,11 @@ function numberedMoveAnswer(state: ManagedIMessagePeerState, text: string): stri
   const choices = replies(state).moveChoices;
   const taken = messageChoiceTaken(text, choices);
   return taken === null ? text : choices[taken - 1]!;
+}
+
+/** Whether a message answers the open move question, by its words or its number. */
+function answersMove(state: ManagedIMessagePeerState, text: string): boolean {
+  return answersLinkMove(state.linkMove, text) || answersLinkMove(state.linkMove, numberedMoveAnswer(state, text));
 }
 
 /**
