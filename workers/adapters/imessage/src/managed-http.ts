@@ -1,3 +1,4 @@
+import { exceptionDiagnostics } from "../../../../packages/gsv/src/diagnostics.js";
 import { managedIMessageConfigured, sendblueFromNumber, sendblueWebhookSecret, type ManagedIMessageConfigEnv } from "./managed-config";
 import type { ManagedIMessagePeer } from "./managed-peer";
 import { normalizeSendblueWebhook, verifySendblueSecret } from "./sendblue-webhook";
@@ -59,8 +60,8 @@ async function receiveWebhook(request: Request, env: ManagedIMessageHttpEnv): Pr
   const actorId = event.kind === "message" ? event.inbound.actorId : event.source.actorId;
   try {
     await env.MANAGED_IMESSAGE_PEER.getByName(`managed:${actorId}`).handleWebhook(event);
-  } catch {
-    console.warn(JSON.stringify({ component: "managed_imessage", event: "inbound_backlog_rejected" }));
+  } catch (error) {
+    console.warn(JSON.stringify({ component: "managed_imessage", event: "inbound_backlog_rejected", diagnostics: exceptionDiagnostics(error) }));
     // Sendblue retries a 5xx up to three times; a delivery already accepted is recognized by its handle.
     return Response.json({ ok: false, error: "Sendblue notification could not be accepted" }, { status: 503 });
   }
