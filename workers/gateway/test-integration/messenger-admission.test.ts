@@ -15,6 +15,12 @@ type ProviderMessage = { body: { text?: string; content?: string; channel?: stri
 type Handle = "first" | "second";
 const installation = (handle: Handle) => `inst_integration_${handle}`;
 let sequence = 10000;
+/** These connect from a link their owner makes; sending what it fills in carries its code. */
+type LinkMessenger = "telegram" | "imessage";
+const pairsFromLink = (adapter: Messenger): adapter is LinkMessenger => adapter === "telegram" || adapter === "imessage";
+const adapterNames = { telegram: "Telegram", imessage: "iMessage" };
+/** Ship offers no group chats on Telegram or iMessage. */
+const sharesRooms = (adapter: Messenger) => adapter !== "telegram" && adapter !== "imessage";
 
 async function until<T>(read: () => Promise<T>, ready: (value: T) => boolean): Promise<T> {
   for (let attempt = 0; attempt < 400; attempt++) {
@@ -95,9 +101,9 @@ describe("W6 real messenger → Gateway → Kernel admission", () => {
   }
   async function messages(adapter: Messenger): Promise<ProviderMessage[]> {
     // SAFETY: Each owned provider fixture exposes its synthetic delivery log.
-    return await (await provider(adapter, adapter === "telegram" ? "/messages" : adapter === "slack" ? "/calls" : "/sent")).json() as ProviderMessage[];
+    return await (await provider(adapter, pairsFromLink(adapter) ? "/messages" : adapter === "slack" ? "/calls" : "/sent")).json() as ProviderMessage[];
   }
-  function actor(adapter: Messenger, index: 0 | 1) { return adapter === "telegram" ? ["12345", "54321"][index]! : adapter === "slack" ? ["UALICE01", "UBOB0001"][index]! : ["2101", "2102"][index]!; }
+  function actor(adapter: Messenger, index: 0 | 1) { return adapter === "imessage" ? ["+14155550101", "+14155550102"][index]! : adapter === "telegram" ? ["12345", "54321"][index]! : adapter === "slack" ? ["UALICE01", "UBOB0001"][index]! : ["2101", "2102"][index]!; }
   async function start(adapter: Messenger) {
     if (adapter === "slack") {
       const start = await harness.getWorker(adapterWorkers.slack).fetch("https://slack.test/slack/install", { redirect: "manual" });
@@ -130,6 +136,11 @@ describe("W6 real messenger → Gateway → Kernel admission", () => {
     } else if (adapter === "telegram") {
       const response = await harness.getWorker(adapterWorkers.telegram).fetch("https://telegram.test/webhook", { method: "POST", headers: { "content-type": "application/json", "X-Telegram-Bot-Api-Secret-Token": options.invalidProof ? "forged" : "test_webhook_secret_123" }, body: JSON.stringify({ update_id: Number(id), message: { message_id: Number(id), date: Math.floor(Date.now() / 1000), text, chat: { id: Number(who), type: "private" }, from: { id: Number(who), is_bot: false, first_name: "Person" }, ...forged } }) });
       expect(response.status).toBe(options.invalidProof ? 403 : 200);
+    } else if (adapter === "imessage") {
+      const line = "+13055550100";
+      const body = JSON.stringify({ content: text, is_outbound: false, status: "RECEIVED", message_handle: `handle-in-${id}`, date_sent: new Date().toISOString(), from_number: who, number: who, to_number: line, sendblue_number: line, service: "iMessage", media_url: "", message_type: "message", group_id: "", ...forged });
+      const response = await harness.getWorker(adapterWorkers.imessage).fetch("https://imessage.test/webhook", { method: "POST", headers: { "content-type": "application/json", "sb-signing-secret": options.invalidProof ? "forged" : "test-webhook-secret-0123456789abcdef" }, body });
+      expect(response.status).toBe(options.invalidProof ? 403 : 200);
     } else {
       const event: JsonObject = { type: options.group ? "app_mention" : "message", user: who, channel: options.group ? "CGENERAL1" : index === 0 ? "DALICE01" : "DBOB0001", text, ts: `${id}.000100`, ...forged };
       if (!options.group) event.channel_type = "im";
@@ -143,34 +154,38 @@ describe("W6 real messenger → Gateway → Kernel admission", () => {
   }
   async function issue(adapter: Messenger, index: 0 | 1, group = false) {
     const before = (await messages(adapter)).length;
-    await send(adapter, index, adapter === "telegram" ? "/start" : adapter === "slack" ? "connect" : "pair", { group });
+    await send(adapter, index, adapter === "slack" ? "connect" : "pair", { group });
     const rows = await until(() => messages(adapter), (rows) => rows.slice(before).some((row) => /[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){2}/.test(row.body.text ?? row.body.content ?? "")));
     const text = rows.slice(before).map((row) => row.body.text ?? row.body.content ?? "").find((text) => /[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){2}/.test(text))!;
     return text.match(/[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){2}/)![0];
   }
   async function pair(adapter: Messenger, index: 0 | 1, owner: Socket, group = false): Promise<AdapterPairConfirmResult> {
-    if (adapter === "telegram") {
-      await send(adapter, index, startCommand(await link(owner)));
-      const linked = await until(() => linkedActor(owner, index), (found) => found !== null);
-      if (!linked) throw new Error("Telegram did not connect from its link");
+    if (pairsFromLink(adapter)) {
+      await send(adapter, index, linkMessage(await link(owner, adapter)));
+      const linked = await until(() => linkedActor(owner, index, adapter), (found) => found !== null);
+      if (!linked) throw new Error(`${adapter} did not connect from its link`);
       return linked;
     }
     const code = await issue(adapter, index, group);
     // SAFETY: This successful syscall returns the public pairing confirmation contract.
     return await ok(owner, "adapter.pair.confirm", { adapter, code }) as AdapterPairConfirmResult;
   }
-  /** Telegram connects from a link its owner makes; tapping Start in the chat it opens sends `/start CODE`. */
-  async function link(owner: Socket): Promise<AdapterPairCreateResult> {
+  async function link(owner: Socket, adapter: LinkMessenger): Promise<AdapterPairCreateResult> {
     // SAFETY: This successful syscall returns the public link contract.
-    return await ok(owner, "adapter.pair.create", { adapter: "telegram" }) as AdapterPairCreateResult;
+    return await ok(owner, "adapter.pair.create", { adapter }) as AdapterPairCreateResult;
   }
-  function startCommand(created: AdapterPairCreateResult): string { return `/start ${created.code.replaceAll("-", "")}`; }
-  async function linkedActor(owner: Socket, index: 0 | 1): Promise<AdapterPairConfirmResult | null> {
+  /** Tapping Start in the Telegram chat a link opens sends `/start CODE`; iMessage's link fills in the message. */
+  function linkMessage(created: AdapterPairCreateResult): string {
+    const url = new URL(created.url);
+    if (url.protocol === "sms:") return decodeURIComponent(url.search.split("&body=")[1] ?? "");
+    return `/start ${created.code.replaceAll("-", "")}`;
+  }
+  async function linkedActor(owner: Socket, index: 0 | 1, adapter: LinkMessenger): Promise<AdapterPairConfirmResult | null> {
     const { links } = z.object({ links: z.array(z.object({ adapter: z.string(), accountId: z.string(), actorId: z.string(), uid: z.number() })) })
       .parse(await ok(owner, "sys.link.list", {}));
-    const found = links.find((entry) => entry.adapter === "telegram" && entry.actorId === actor("telegram", index));
-    // A Telegram direct chat has the person's own id.
-    return found ? { paired: true, adapter: "telegram", accountId: found.accountId, actorId: found.actorId, surfaceId: found.actorId, uid: found.uid } : null;
+    const found = links.find((entry) => entry.adapter === adapter && entry.actorId === actor(adapter, index));
+    // A direct chat there has the person's own id.
+    return found ? { paired: true, adapter, accountId: found.accountId, actorId: found.actorId, surfaceId: found.actorId, uid: found.uid } : null;
   }
   async function botSaid(adapter: Messenger, after: number, start: string): Promise<void> {
     await until(() => messages(adapter), (rows) => rows.slice(after).some((row) => (row.body.text ?? row.body.content ?? "").startsWith(start)));
@@ -265,8 +280,8 @@ describe("W6 real messenger → Gateway → Kernel admission", () => {
     it(`${adapter}: invalid proof and an unpaired actor select no Kernel`, async () => {
       await start(adapter);
       await send(adapter, 0, "unpaired human work", { forge: true });
-      // Telegram offers an unpaired sender signup and tells an owner what to ask their Ship; the others send a code to paste.
-      const answered = (text: string) => adapter === "telegram" ? text.includes("Already have a Ship? Just tell it “connect my Telegram”") : /[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){2}/.test(text);
+      // Telegram and iMessage offer an unpaired sender signup and tell an owner what to ask their Ship; the others send a code to paste.
+      const answered = (text: string) => pairsFromLink(adapter) ? text.includes(`Already have a Ship? Just tell it “connect my ${adapterNames[adapter]}”`) : /[A-HJ-NP-Z2-9]{4}(?:-[A-HJ-NP-Z2-9]{4}){2}/.test(text);
       await until(() => messages(adapter), (rows) => rows.some((row) => answered(row.body.text ?? row.body.content ?? "")));
       expect(await records()).toEqual([]);
       expect(await worker().listDurableObjectIds("KERNEL")).toEqual([]);
@@ -281,12 +296,12 @@ describe("W6 real messenger → Gateway → Kernel admission", () => {
       const anonymous = await socket("first");
       const storage = await worker().getDurableObjectStorage("KERNEL", { name: installation("first") });
       const identityLinks = () => storage.exec("SELECT account_id, actor_id, uid, json_extract(metadata_json, '$.routeGeneration') AS generation FROM identity_links WHERE adapter = ?", adapter);
-      if (adapter === "telegram") {
+      if (pairsFromLink(adapter)) {
         expect(await rpc(anonymous, "adapter.pair.create", { adapter })).toMatchObject({ ok: false });
-        const created = await link(a.owner);
+        const created = await link(a.owner, adapter);
         await control({ loseFinalize: adapter });
         const before = (await messages(adapter)).length;
-        await send(adapter, 0, startCommand(created));
+        await send(adapter, 0, linkMessage(created));
         // The lost response leaves the code's message with the messenger, whose retry finishes that connection.
         await until(() => storage.exec("SELECT redeemed_at FROM adapter_pairing_links WHERE redeemed_at IS NOT NULL"), (rows) => rows.length === 1);
         expect(await identityLinks()).toHaveLength(1);
@@ -295,10 +310,10 @@ describe("W6 real messenger → Gateway → Kernel admission", () => {
         expect((await messages(adapter)).slice(before).filter((row) => (row.body.text ?? "").includes("could not connect"))).toEqual([]);
         // The spent link connects no one else.
         const spent = (await messages(adapter)).length;
-        await send(adapter, 1, startCommand(created));
+        await send(adapter, 1, linkMessage(created));
         await botSaid(adapter, spent, "This link expired or was already used");
-        expect(await linkedActor(a.owner, 1)).toBeNull();
-        expect(await linkedActor(b.owner, 1)).toBeNull();
+        expect(await linkedActor(a.owner, 1, adapter)).toBeNull();
+        expect(await linkedActor(b.owner, 1, adapter)).toBeNull();
       } else {
         const code = await issue(adapter, 0);
         expect(await rpc(anonymous, "adapter.pair.confirm", { adapter, code })).toMatchObject({ ok: false });
@@ -314,7 +329,7 @@ describe("W6 real messenger → Gateway → Kernel admission", () => {
       await pair(adapter, 1, b.owner);
       await send(adapter, 0, "first owned request", { forge: true }); await assertAdmitted("first owned request", "first");
       await send(adapter, 1, "second owned request", { forge: true }); await assertAdmitted("second owned request", "second");
-      if (adapter !== "telegram") {
+      if (sharesRooms(adapter)) {
         if (adapter === "discord") { await pair(adapter, 0, a.owner, true); await pair(adapter, 1, b.owner, true); }
         await send(adapter, 0, "first shared room", { group: true }); await assertAdmitted("first shared room", "first");
         await send(adapter, 1, "second shared room", { group: true }); await assertAdmitted("second shared room", "second");
@@ -349,20 +364,20 @@ describe("W6 real messenger → Gateway → Kernel admission", () => {
       const a = await setup("first"); const b = await setup("second"); await start(adapter);
       const oldLink = await pair(adapter, 0, a.owner); await pair(adapter, 1, b.owner);
       expect(await rpc(a.owner, "adapter.send", outbound(adapter, oldLink, "delivery before relink"))).toMatchObject({ ok: true, data: { ok: true, deliveryState: "sent" } });
-      const moveLink = adapter === "telegram" ? await link(b.owner) : null;
+      const moveLink = pairsFromLink(adapter) ? await link(b.owner, adapter) : null;
       const moveCode = moveLink ? "" : await issue(adapter, 0);
       await control({ hold: "old ingress" }); await control({ hold: "old outbound" });
       await send(adapter, 0, "old ingress"); await received("old ingress", false);
       const sending = rpc(a.owner, "adapter.send", outbound(adapter, oldLink, "old outbound"));
       try {
         await until(records, (rows) => rows.some((row) => row.direction === "outbound" && row.text === "old outbound"));
-        if (moveLink) {
+        if (moveLink && pairsFromLink(adapter)) {
           // The sender's link to the first space makes them choose, even while their last message waits on it.
           const before = (await messages(adapter)).length;
-          await send(adapter, 0, startCommand(moveLink));
-          await botSaid(adapter, before, "This Telegram account talks to the Ship at first.gsv.space. Move it to second.gsv.space?");
+          await send(adapter, 0, linkMessage(moveLink));
+          await botSaid(adapter, before, `This ${adapterNames[adapter]} account talks to the Ship at first.gsv.space. Move it to second.gsv.space?`);
           await send(adapter, 0, "Move it");
-          await until(() => linkedActor(b.owner, 0), (linked) => linked !== null);
+          await until(() => linkedActor(b.owner, 0, adapter), (linked) => linked !== null);
         } else {
           await ok(b.owner, "adapter.pair.confirm", { adapter, code: moveCode });
         }

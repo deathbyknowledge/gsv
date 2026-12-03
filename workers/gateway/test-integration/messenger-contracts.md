@@ -1,7 +1,7 @@
 # Composed messenger contracts
 
 `messenger-admission.test.ts` exercises the W6 contract with real Telegram,
-Slack, and Discord Workers, their actual Durable Objects, the real Gateway,
+Slack, Discord, and iMessage Workers, their actual Durable Objects, the real Gateway,
 and real Kernel/Process admission. It uses synthetic provider APIs and the
 existing directory/onboarding/inference fixtures; it requires no commercial
 credentials or external inference.

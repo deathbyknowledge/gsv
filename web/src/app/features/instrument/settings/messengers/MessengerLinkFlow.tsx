@@ -5,16 +5,17 @@ import { ListRow } from "../../../../components/ui/ListRow";
 import type { ConnectFlowDef } from "../../../../components/connect-flow/connectFlowTypes";
 import type { ConsoleIdentityLink } from "../../../../domain/system/consoleModels";
 import { useT, type Translate } from "../../../../i18n/locale";
-import type { ManagedMessengerId, ManagedTelegramDependencies } from "./ManagedTelegramOnboardingFlow";
+import type { ManagedTelegramDependencies } from "./ManagedTelegramOnboardingFlow";
 import { LinkQrCode } from "./LinkQrCode";
+import { messengerChat, type MessengerChoice } from "./messengerChat";
 import { MESSENGER_CAPABILITIES } from "./messengerDocs";
 import { useMessengerLink } from "./useMessengerLink";
-import { whatsAppAccountLabel, whatsAppNumberFromChatUrl, whatsAppReachNotice } from "./whatsapp";
+import { whatsAppAccountLabel, whatsAppReachNotice } from "./whatsapp";
 
 type PairingInfo = ReturnType<ManagedTelegramDependencies["useConsoleAdapterPairingInfo"]>;
 
 export type MessengerLinkFlowProps = {
-  adapterId: ManagedMessengerId;
+  adapterId: MessengerChoice;
   platform: string;
   info: PairingInfo;
   onBack: () => void;
@@ -68,9 +69,7 @@ export function MessengerLinkFlow({
   });
   const unreachable = isWhatsApp ? info.data?.unreachableCallingCodes ?? [] : [];
 
-  const destination = isWhatsApp
-    ? whatsAppNumberFromChatUrl(link?.url ?? info.data?.installUrl) || t("settings.pairing.shipNumber")
-    : info.data?.botUsername ? `@${info.data.botUsername.replace(/^@/, "")}` : t("settings.pairing.shipBot");
+  const chat = messengerChat(adapterId, info.data, link?.url, t);
   const status = create.isPending
     ? t("settings.pairing.makingLinkStatus")
     : waiting ? t("settings.pairing.waiting") : expired ? t("settings.pairing.linkExpired") : "";
@@ -80,7 +79,8 @@ export function MessengerLinkFlow({
   // Opening the messenger leads; once a link expires or fails to arrive, making another takes its place.
   let launch: ComponentChildren;
   if (waiting && link) {
-    launch = <Button variant="primary" href={link.url} label={open} disabled={disabled} />;
+    const button = <Button variant="primary" href={link.url} label={open} disabled={disabled} />;
+    launch = chat.phoneOnly ? <div class="gsv-cf-on-phone">{button}</div> : button;
   } else if (configured && (expired || formError)) {
     launch = <Button variant="secondary" label={t("settings.pairing.newLink")} disabled={disabled || create.isPending} onClick={() => void mint()} />;
   } else {
@@ -97,7 +97,7 @@ export function MessengerLinkFlow({
       {
         key: "message",
         label: t("settings.pairing.messageLabel"),
-        title: t(isWhatsApp ? "settings.pairing.messageNumberTitle" : "settings.pairing.messageBotTitle"),
+        title: t(chat.title),
         meta: t("settings.pairing.in", { platform: loud }),
         status: t("settings.pairing.notConnected"),
         tone: "idle",
@@ -106,7 +106,7 @@ export function MessengerLinkFlow({
             <Alert
               variant="attention"
               title={t("settings.pairing.startIn", { platform: loud })}
-              text={t(isWhatsApp ? "settings.pairing.linkWhatsappStart" : "settings.pairing.linkTelegramStart")}
+              text={t(chat.start, { platform })}
             />
             <div class="gsv-cf-launch">
               <p class="gsv-cf-note gsv-prose" role="status">{status}</p>
@@ -117,8 +117,8 @@ export function MessengerLinkFlow({
               <div class="gsv-cf-scan">
                 <LinkQrCode url={link.url} label={t("settings.pairing.scanLabel", { platform })} />
                 <p class="gsv-cf-note gsv-prose">
-                  <span class="gsv-cf-scan-hint">{t("settings.pairing.scan", { platform })} </span>
-                  {t("settings.pairing.linkManual", { code: link.code, destination, platform })}
+                  <span class="gsv-cf-scan-hint">{t(chat.phoneOnly ? "settings.pairing.scanOnly" : "settings.pairing.scan")} </span>
+                  {t("settings.pairing.linkManual", { code: link.code, destination: chat.destination, platform })}
                 </p>
               </div>
             ) : null}
@@ -129,6 +129,7 @@ export function MessengerLinkFlow({
               <Alert variant="warning" text={t("settings.pairing.notConfigured", { platform })} />
             ) : null}
             {configured ? whatsAppReachNotice(unreachable, t) : null}
+            {chat.note ? <p class="gsv-cf-note gsv-prose">{t(chat.note)}</p> : null}
             <p class="gsv-cf-note gsv-prose">{t("settings.pairing.linkMove", { platform })}</p>
           </>
         ),

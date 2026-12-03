@@ -10,6 +10,7 @@ import type {
   ResourceBlock,
 } from "@humansandmachines/gsv/protocol";
 import {
+  adapterDisplayName,
   bundleAdapterMedia,
   cancelBinaryBody,
   contactDisplayName,
@@ -978,13 +979,10 @@ function currentConversationReplyInstructions() {
 function describeCurrentRoute(route: RunRoute | null): RouteDescription {
   if (route?.kind === "adapter") {
     const { adapter, surface } = route.destination;
-    const adapterLabel = adapter === "whatsapp"
-      ? "WhatsApp"
-      : adapter.charAt(0).toUpperCase() + adapter.slice(1);
     const surfaceLabel = surface.kind === "dm" ? "direct message" : surface.kind;
     return {
       kind: "adapter",
-      label: `${adapterLabel} ${surfaceLabel}`,
+      label: `${adapterDisplayName(adapter)} ${surfaceLabel}`,
       transport: "directed",
     };
   }

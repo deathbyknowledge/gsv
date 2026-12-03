@@ -151,6 +151,7 @@ describe("managed Telegram HTTP boundary", () => {
   it("asks Telegram to retry when the peer cannot durably enqueue the update", async () => {
     const { env, handleWebhook } = makeEnv();
     handleWebhook.mockRejectedValueOnce(new Error("simulated storage failure"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
     const response = await handleManagedTelegramRequest(
       webhookRequest(JSON.stringify(telegramUpdate())),
@@ -162,6 +163,11 @@ describe("managed Telegram HTTP boundary", () => {
       ok: false,
       error: "Telegram update could not be accepted",
     });
+    expect(JSON.parse(String(warn.mock.calls[0]?.[0]))).toMatchObject({
+      event: "inbound_backlog_rejected",
+      diagnostics: { exceptionMessage: "simulated storage failure" },
+    });
+    warn.mockRestore();
   });
 
   it("exposes only health and the exact webhook route", async () => {

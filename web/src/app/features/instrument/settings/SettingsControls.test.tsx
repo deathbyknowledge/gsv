@@ -56,6 +56,16 @@ it("keeps Slack and Discord connection controls disabled even when their adapter
   } finally { await screen.close(); }
 });
 
+it("names iMessage only where the operator offers it, and opens its setup from a link", async () => {
+  settingsGatewayFixture([], ["whatsapp", "telegram", "imessage", "slack", "discord"]);
+  stubPage("https://ship.example/chat/settings?section=messengers&messenger=imessage");
+  const screen = await mount(() => MessengerConnections({ account, active: true }));
+  try {
+    await vi.waitFor(() => expect(screen.nodes().find((node) => node.type === MessengerSteps)?.props.adapter).toBe("imessage"));
+    expect(screen.nodes().filter((node) => node.type === MessengerCard).map((node) => node.props.name)).toEqual(["WhatsApp", "Telegram", "iMessage", "Slack", "Discord"]);
+  } finally { await screen.close(); }
+});
+
 it("opens the setup of the messenger Ship's setup link names, and only one that can connect", async () => {
   settingsGatewayFixture();
   stubPage("https://ship.example/chat/settings?section=messengers&messenger=whatsapp");

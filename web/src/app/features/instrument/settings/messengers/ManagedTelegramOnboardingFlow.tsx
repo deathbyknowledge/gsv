@@ -18,6 +18,7 @@ import {
   useInspectConsoleAdapterPairing,
 } from "../../../../services/system/useConsoleData";
 import { MESSENGER_CAPABILITIES, adapterDocUrl } from "./messengerDocs";
+import { isMessengerChoice, type MessengerChoice } from "./messengerChat";
 import { MessengerLinkFlow } from "./MessengerLinkFlow";
 import { useT } from "../../../../i18n/locale";
 
@@ -34,7 +35,7 @@ type ManagedTelegramOnboardingFlowProps = {
 };
 
 /** Messengers paired through the operator-owned application. */
-export type ManagedMessengerId = "telegram" | "slack" | "discord" | "whatsapp";
+export type ManagedMessengerId = MessengerChoice | "slack" | "discord";
 
 type ManagedMessengerOnboardingFlowProps = Omit<ManagedTelegramOnboardingFlowProps, "dependencies"> & {
   adapterId: ManagedMessengerId;
@@ -61,7 +62,7 @@ const defaultDependencies: ManagedTelegramDependencies = {
   useConfirmConsoleAdapterPairing: () => useConfirmConsoleAdapterPairing(),
 };
 
-const PLATFORM_NAMES = { telegram: "Telegram", slack: "Slack", discord: "Discord", whatsapp: "WhatsApp" } satisfies Record<ManagedMessengerId, string>;
+const PLATFORM_NAMES = { telegram: "Telegram", slack: "Slack", discord: "Discord", whatsapp: "WhatsApp", imessage: "iMessage" } satisfies Record<ManagedMessengerId, string>;
 
 const STEP_CONNECT = 0;
 const STEP_CONFIRM = 1;
@@ -83,15 +84,18 @@ export function ManagedWhatsAppOnboardingFlow({ dependencies = defaultDependenci
   return <ManagedMessengerOnboardingFlow adapterId="whatsapp" dependencies={dependencies} {...props} />;
 }
 
+export function ManagedIMessageOnboardingFlow({ dependencies = defaultDependencies, ...props }: ManagedTelegramOnboardingFlowProps): JSX.Element {
+  return <ManagedMessengerOnboardingFlow adapterId="imessage" dependencies={dependencies} {...props} />;
+}
+
 /**
- * A messenger connects the way its adapter says: from a link Ship makes (WhatsApp, Telegram), or by
+ * A messenger connects the way its adapter says: from a link Ship makes (WhatsApp, Telegram, iMessage), or by
  * installing the Ship app and pasting the code it sends. Until the adapter answers, the messengers
  * that connect from links show that flow, so it does not flash the other.
  */
 function ManagedMessengerOnboardingFlow({ adapterId, disabled = false, ...props }: ManagedMessengerOnboardingFlowProps): JSX.Element {
   const info = props.dependencies.useConsoleAdapterPairingInfo(adapterId);
-  const fromLinks = info.data ? info.data.pairingLinks === true : adapterId === "whatsapp" || adapterId === "telegram";
-  return fromLinks
+  return isMessengerChoice(adapterId) && (!info.data || info.data.pairingLinks === true)
     ? <MessengerLinkFlow adapterId={adapterId} platform={PLATFORM_NAMES[adapterId]} info={info} disabled={disabled} {...props} />
     : <MessengerCodeFlow adapterId={adapterId} info={info} disabled={disabled} {...props} />;
 }

@@ -192,7 +192,7 @@ explicit country rather than geolocating their own export request.
   unmapped, was unavailable, failed or timed out, with its duration and never its text.
   A committed Ship reply also carries a closed `platform` class for the surface
   that receives it: `web`, `phone`, `tablet`, `desktop`, `cli`, `telegram`,
-  `discord`, `slack`, `background`, or `other`. The Kernel derives it from the
+  `discord`, `slack`, `imessage`, `background`, or `other`. The Kernel derives it from the
   reply route pinned for that message, so it names the client or messenger the
   reply was delivered to; the reported peer platform string and adapter name
   never leave the Gateway.

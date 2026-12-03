@@ -223,6 +223,7 @@ describe("managed WhatsApp HTTP boundary", () => {
   it("asks Meta to retry when the peer cannot durably enqueue the message", async () => {
     const { env, handleWebhook } = makeEnv();
     handleWebhook.mockRejectedValueOnce(new Error("simulated storage failure"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const response = await handleManagedWhatsAppRequest(
       await webhookRequest(JSON.stringify(notification())),
       env,
@@ -232,6 +233,11 @@ describe("managed WhatsApp HTTP boundary", () => {
       ok: false,
       error: "WhatsApp notification could not be accepted",
     });
+    expect(JSON.parse(String(warn.mock.calls[0]?.[0]))).toMatchObject({
+      event: "inbound_backlog_rejected",
+      diagnostics: { exceptionMessage: "simulated storage failure" },
+    });
+    warn.mockRestore();
   });
 
   it("exposes only health and the exact webhook route", async () => {

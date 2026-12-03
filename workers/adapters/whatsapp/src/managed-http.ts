@@ -1,3 +1,4 @@
+import { exceptionDiagnostics } from "../../../../packages/gsv/src/diagnostics.js";
 import {
   managedWhatsAppConfigured,
   validManagedWhatsAppGraphId,
@@ -96,11 +97,12 @@ export async function handleManagedWhatsAppRequest(
     try {
       if (allowlist && !await allowlisted(allowlist, sender, () => managedPeer(env, sender.surfaceId))) continue;
       await managedPeer(env, sender.surfaceId).handleWebhook(event);
-    } catch {
+    } catch (error) {
       rejected += 1;
       console.warn(JSON.stringify({
         component: "managed_whatsapp",
         event: "inbound_backlog_rejected",
+        diagnostics: exceptionDiagnostics(error),
       }));
     }
   }

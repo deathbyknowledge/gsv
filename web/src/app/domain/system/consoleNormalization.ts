@@ -428,6 +428,7 @@ function adapterRank(adapter: string): number {
   if (adapter === "telegram") return 0;
   if (adapter === "discord") return 1;
   if (adapter === "whatsapp") return 2;
+  if (adapter === "imessage") return 3;
   return 10;
 }
 

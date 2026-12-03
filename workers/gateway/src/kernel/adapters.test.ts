@@ -4074,6 +4074,9 @@ describe("adapter lifecycle handlers", () => {
   it.each([
     { reason: "reply-required", text: "WhatsApp delivers this only after the person writes to you again. Reach them another way, or wait until they write." },
     { reason: "attachments-need-reply", text: "WhatsApp delivers attachments only after the person writes to you again. Send the text without attachments now, and the attachments once they reply." },
+    { reason: "recipient-unreachable", text: "WhatsApp can't deliver here: the person blocked the WhatsApp account, or the chat is gone. Reach them another way; it works again once they unblock it." },
+    { reason: "recipient-opted-out", text: "WhatsApp can't deliver here: the person turned off messages from the WhatsApp account, as by sending STOP. Reach them another way, and tell them to send START there to turn it back on." },
+    { reason: "quota-exhausted", text: "WhatsApp has sent all the messages its plan allows for now. It can still answer right after the person writes; reach them another way for anything else." },
   ])("words an adapter's $reason refusal for the Ship in the Kernel's own text", async ({ reason, text }) => {
     const adapterFrame: NonNullable<AdapterService["adapterFrame"]> = vi.fn(async (_installation, _context, frame) => ({
       type: "res", id: frame.id, ok: true,
@@ -5476,6 +5479,22 @@ describe("managed adapter pairing", () => {
         await expect(handleAdapterPairCreate({ adapter: "whatsapp" }, ctx)).rejects.toThrow();
         expect(sql.exec<{ cancelled_at: number | null }>("SELECT cancelled_at FROM adapter_pairing_links").toArray())
           .toEqual([{ cancelled_at: expect.any(Number) }, { cancelled_at: expect.any(Number) }]);
+      });
+    });
+
+    it("takes a link that opens Messages on a number, and nothing a browser would run", async () => {
+      await runWithRealKernelSql(async (sql) => {
+        const service = pairingService(whatsappCandidate, route, "whatsapp", true);
+        const { ctx } = linkContext(sql, service);
+        service.adapterPairingLink.mockImplementationOnce(async (_installation: { installationId: string }, input: { code: string }) => ({
+          url: `sms:+13055550100?&body=Connect%20my%20Ship%20${input.code}`,
+        }));
+        const created = await handleAdapterPairCreate({ adapter: "whatsapp" }, ctx);
+        expect(created.url).toBe(`sms:+13055550100?&body=Connect%20my%20Ship%20${created.code.replaceAll("-", "")}`);
+        for (const url of ["javascript:alert(1)", "sms:ship?&body=hi", "sms:+13055550100,+13055550101", "data:text/html,hi"]) {
+          service.adapterPairingLink.mockResolvedValueOnce({ url });
+          await expect(handleAdapterPairCreate({ adapter: "whatsapp" }, ctx)).rejects.toThrow("Adapter returned an invalid pairing link");
+        }
       });
     });
 

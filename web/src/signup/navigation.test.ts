@@ -38,6 +38,7 @@ describe("browser signup handoff", () => {
     expect(fragment.get("onboarding")).toBe(token);
     expect(fragment.get("messenger")).toBe("whatsapp");
     expect(signupMessenger("telegram")).toBe("telegram");
+    expect(signupMessenger("imessage")).toBe("imessage");
     // Any other source is a campaign, not a messenger.
     expect(signupMessenger("facebook")).toBeNull();
     expect(signupMessenger(undefined)).toBeNull();

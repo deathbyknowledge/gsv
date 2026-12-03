@@ -47,6 +47,14 @@ describe("platform replies", () => {
     expect(text.unlinked()).toBe("To talk to your Ship here, tell it “connect my WhatsApp” and it will send you a link.");
   });
 
+  it("names iMessage as Apple writes it, in each language", () => {
+    for (const language of ["en", "es", "pt"] as const) {
+      const text = platformReplies("iMessage", language);
+      expect(text.unlinked()).toContain("iMessage");
+      expect(text.unsupported).toContain(language === "en" ? "a voice message" : language === "es" ? "un mensaje de voz" : "uma mensagem de voz");
+    }
+  });
+
   it("speaks Spanish and Portuguese with the link on its own line", () => {
     expect(platformReplies("Telegram", "es").unlinked("https://ship.space/owner/signup/")).toBe([
       "¡Hola! Para crear tu Ship, entra en este enlace:",
