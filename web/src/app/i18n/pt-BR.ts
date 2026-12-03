@@ -487,6 +487,7 @@ export const ptBR = {
   "settings.pairing.makingLinkStatus": "Criando seu link…",
   "settings.pairing.newLink": "CRIAR OUTRO LINK",
   "settings.pairing.scan": "Ou escaneie este código com a câmera do celular.",
+  "settings.pairing.scanOnly": "Escaneie este código com a câmera do celular.",
   "settings.pairing.scanLabel": "Código QR que abre o {platform} com seu código de uso único",
   "settings.pairing.linkManual": "Você também pode enviar {code} para {destination} no {platform}.",
   "settings.pairing.shipNumber": "o número do Ship",

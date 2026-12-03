@@ -1,3 +1,4 @@
+import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import { Alert } from "../../../../components/ui/Alert";
 import { Button } from "../../../../components/ui/Button";
@@ -93,11 +94,20 @@ export function MessengerSteps({ adapter, name, linked, disabled, direct = false
   const newLink = <Button variant="primary" block={direct} label={t("settings.pairing.newLink")} disabled={disabled}
     onClick={() => { setLaunched(false); void pairing.mint(); }} />;
 
+  const onPhone = (control: JSX.Element) => chat.phoneOnly ? <div class="gsv-cf-on-phone">{control}</div> : control;
+  // a phone opens the link itself; a computer shows the code its camera can scan
+  const scan = pairing.waiting && pairing.link && <div class="gsv-cf-scan">
+    <LinkQrCode url={pairing.link.url} label={t("settings.pairing.scanLabel", { platform: name })} />
+    <p class="gsv-cf-note gsv-prose gsv-cf-scan-hint">{t(chat.phoneOnly ? "settings.pairing.scanOnly" : "settings.pairing.scan")}</p>
+  </div>;
+
   if (direct) return <div class="messenger-steps">
     {problems}
-    {retry ? newLink : <Button variant="primary" block href={pairing.waiting ? pairing.link?.url : undefined}
-      label={t("onboarding.surface.continueTo", { name })} disabled={disabled || !pairing.waiting} />}
+    {retry ? newLink : onPhone(<Button variant="primary" block href={pairing.waiting ? pairing.link?.url : undefined}
+      label={t("onboarding.surface.continueTo", { name })} disabled={disabled || !pairing.waiting} />)}
+    {chat.phoneOnly && scan}
     <p class="gsv-cf-note gsv-prose">{t(chat.press)}</p>
+    {chat.note && <p class="gsv-cf-note gsv-prose">{t(chat.note)}</p>}
   </div>;
 
   return <ol class="gsv-cf-rail messenger-steps">
@@ -111,14 +121,10 @@ export function MessengerSteps({ adapter, name, linked, disabled, direct = false
         <p class="gsv-cf-note gsv-prose">{t(chat.start, { platform: name })}</p>
         {problems}
         {retry ? newLink
-          : <Button variant={second ? "secondary" : "primary"} href={pairing.waiting ? pairing.link?.url : undefined}
-            label={open} disabled={disabled || !pairing.waiting} onClick={() => setLaunched(true)} />}
+          : onPhone(<Button variant={second ? "secondary" : "primary"} href={pairing.waiting ? pairing.link?.url : undefined}
+            label={open} disabled={disabled || !pairing.waiting} onClick={() => setLaunched(true)} />)}
         {create.isPending && <p class="gsv-cf-note gsv-prose" role="status">{t("settings.pairing.makingLinkStatus")}</p>}
-        {/* a phone opens the link itself; a computer shows the code its camera can scan */}
-        {pairing.waiting && pairing.link && <div class="gsv-cf-scan">
-          <LinkQrCode url={pairing.link.url} label={t("settings.pairing.scanLabel", { platform: name })} />
-          <p class="gsv-cf-note gsv-prose gsv-cf-scan-hint">{t("settings.pairing.scan", { platform: name })}</p>
-        </div>}
+        {scan}
         {whatsAppReachNotice(unreachable, t)}
         {chat.note && <p class="gsv-cf-note gsv-prose">{t(chat.note)}</p>}
       </div>

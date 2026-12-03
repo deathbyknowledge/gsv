@@ -482,6 +482,7 @@ export const es = {
   "settings.pairing.makingLinkStatus": "Creando tu enlace…",
   "settings.pairing.newLink": "CREAR OTRO ENLACE",
   "settings.pairing.scan": "O escanea este código con la cámara del móvil.",
+  "settings.pairing.scanOnly": "Escanea este código con la cámara del móvil.",
   "settings.pairing.scanLabel": "Código QR que abre {platform} con tu código de un solo uso",
   "settings.pairing.linkManual": "También puedes enviar {code} a {destination} en {platform}.",
   "settings.pairing.shipNumber": "el número de Ship",

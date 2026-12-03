@@ -79,7 +79,8 @@ export function MessengerLinkFlow({
   // Opening the messenger leads; once a link expires or fails to arrive, making another takes its place.
   let launch: ComponentChildren;
   if (waiting && link) {
-    launch = <Button variant="primary" href={link.url} label={open} disabled={disabled} />;
+    const button = <Button variant="primary" href={link.url} label={open} disabled={disabled} />;
+    launch = chat.phoneOnly ? <div class="gsv-cf-on-phone">{button}</div> : button;
   } else if (configured && (expired || formError)) {
     launch = <Button variant="secondary" label={t("settings.pairing.newLink")} disabled={disabled || create.isPending} onClick={() => void mint()} />;
   } else {
@@ -116,7 +117,7 @@ export function MessengerLinkFlow({
               <div class="gsv-cf-scan">
                 <LinkQrCode url={link.url} label={t("settings.pairing.scanLabel", { platform })} />
                 <p class="gsv-cf-note gsv-prose">
-                  <span class="gsv-cf-scan-hint">{t("settings.pairing.scan", { platform })} </span>
+                  <span class="gsv-cf-scan-hint">{t(chat.phoneOnly ? "settings.pairing.scanOnly" : "settings.pairing.scan")} </span>
                   {t("settings.pairing.linkManual", { code: link.code, destination: chat.destination, platform })}
                 </p>
               </div>

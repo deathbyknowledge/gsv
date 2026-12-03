@@ -123,10 +123,17 @@
   /* Whole modules, without anti-aliased seams between them. */
   shape-rendering: crispEdges;
 }
+/* A messenger whose link opens only on a phone leaves just the code on a computer. */
+.gsv-cf-on-phone {
+  display: none;
+}
 @media (max-width: 520px), (pointer: coarse) {
   .gsv-cf-qr,
   .gsv-cf-scan-hint {
     display: none;
+  }
+  .gsv-cf-on-phone {
+    display: contents;
   }
 }
 

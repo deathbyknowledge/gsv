@@ -481,6 +481,7 @@ export const en = {
   "settings.pairing.makingLinkStatus": "Making your link…",
   "settings.pairing.newLink": "MAKE A NEW LINK",
   "settings.pairing.scan": "Or scan this code with your phone's camera.",
+  "settings.pairing.scanOnly": "Scan this code with your phone's camera.",
   "settings.pairing.scanLabel": "QR code that opens {platform} with your one-time code",
   "settings.pairing.linkManual": "You can also send {code} to {destination} in {platform}.",
   "settings.pairing.shipNumber": "the Ship number",

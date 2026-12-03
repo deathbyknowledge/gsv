@@ -23,6 +23,8 @@ export type MessengerChat = {
   press: TextKey;
   /** What else matters there, where something does. */
   note?: TextKey;
+  /** Whether only a phone opens the link, so a computer shows just its QR code. */
+  phoneOnly?: true;
 };
 
 /** `linkUrl` is a link the Kernel just made, which names the account when the adapter's own details don't yet. */
