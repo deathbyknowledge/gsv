@@ -224,9 +224,8 @@ function declined(endpoint: string, response: Response, parsed: z.infer<typeof e
   const key = parsed.error_key?.trim().toUpperCase() || String(parsed.error_code ?? "").toUpperCase();
   const code = Number(parsed.error_code);
   const message = `Sendblue declined ${endpoint}${key ? ` (${key})` : ""}`;
-  if (key === "OPTED_OUT" || code === 4002) {
-    return new SendblueApiError(message, "permanent", response.status, "recipient-unreachable", key);
-  }
+  if (key === "OPTED_OUT") return new SendblueApiError(message, "permanent", response.status, "recipient-opted-out", key);
+  if (code === 4002) return new SendblueApiError(message, "permanent", response.status, "recipient-unreachable", key);
   if (key.startsWith("PRE_REPLY_")) return new SendblueApiError(message, "permanent", response.status, "reply-required", key);
   if (key.endsWith("LIMIT_REACHED") || code === 429) {
     // Only another plan or line lifts these before their window ends, so they reach error tracking.

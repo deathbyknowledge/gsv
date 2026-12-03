@@ -66,8 +66,9 @@ before it is stored.
   is never repeated; a delivery that failed partway resumes at the message that
   failed.
 - Sendblue's request rate, and its sending rates, are retryable. A person who
-  opted out fails with `recipient-unreachable`, a file before the person has
-  written with `reply-required`, and a line's hourly, daily or new-contact limit
+  opted out fails with `recipient-opted-out`, a blocked number with
+  `recipient-unreachable`, a file before the person has written with
+  `reply-required`, and a line's hourly, daily or new-contact limit
   with `quota-exhausted`.
 
 While Ship works on a message, it carries a 👀 tapback and the chat shows typing

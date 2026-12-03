@@ -75,8 +75,8 @@ describe("iMessage delivery", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
       const to = await linked();
-      await plan({ endpoint: "send-message", number: to.actorId, status: 400, body: { status: "DECLINED", error_key: "OPTED_OUT", error_code: 4002 } });
-      expect(await send(to, "hello")).toMatchObject({ ok: false, retryable: false, reason: "recipient-unreachable" });
+      await plan({ endpoint: "send-message", number: to.actorId, status: 400, body: { status: "ERROR", error_code: 402, error_message: "OPTED_OUT", error_key: "OPTED_OUT", error_reason: "SpamRule" } });
+      expect(await send(to, "hello")).toMatchObject({ ok: false, retryable: false, reason: "recipient-opted-out" });
       await plan({ endpoint: "send-message", number: to.actorId, status: 400, body: { status: "DECLINED", error_key: "LINE_DAILY_LIMIT_REACHED", error_code: 429 } });
       expect(await send(to, "hello")).toMatchObject({ ok: false, retryable: false, reason: "quota-exhausted" });
       expect(error.mock.calls.map((call) => String(call[0]))).toContainEqual(expect.stringContaining("LINE_DAILY_LIMIT_REACHED"));

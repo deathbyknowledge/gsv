@@ -444,10 +444,11 @@ export function isAdapterWorkerDisconnectResult(
  * - `reply-required`: nothing reaches the person until they write again.
  * - `attachments-need-reply`: text alone can go now; attachments only after they write again.
  * - `recipient-unreachable`: the person blocked the messenger account, or the chat is gone.
+ * - `recipient-opted-out`: the person turned off messages from the account, as by sending STOP; START turns them back on.
  * - `quota-exhausted`: the operator's plan allows no more messages for now, such as for the month or the day; an answer right after the person writes may still go out.
  */
-export type AdapterDeliveryRefusal = "reply-required" | "attachments-need-reply" | "recipient-unreachable" | "quota-exhausted";
-export const adapterDeliveryRefusalSchema = z.enum(["reply-required", "attachments-need-reply", "recipient-unreachable", "quota-exhausted"]);
+export type AdapterDeliveryRefusal = "reply-required" | "attachments-need-reply" | "recipient-unreachable" | "recipient-opted-out" | "quota-exhausted";
+export const adapterDeliveryRefusalSchema = z.enum(["reply-required", "attachments-need-reply", "recipient-unreachable", "recipient-opted-out", "quota-exhausted"]);
 
 export const adapterProviderSendResultSchema = z.discriminatedUnion("ok", [
   z.strictObject({

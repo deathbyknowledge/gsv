@@ -52,7 +52,7 @@ describe("sending a message", () => {
   });
 
   it.each([
-    ["a person who opted out", refused(400, { status: "DECLINED", error_key: "OPTED_OUT", error_code: 4002 }), "permanent", "recipient-unreachable"],
+    ["a person who opted out", refused(400, { status: "ERROR", error_code: 402, error_message: "OPTED_OUT", error_key: "OPTED_OUT", error_reason: "SpamRule" }), "permanent", "recipient-opted-out"],
     ["a blocked number", refused(400, { status: "ERROR", error_code: 4002, error_message: "Number is blacklisted" }), "permanent", "recipient-unreachable"],
     ["a file before the person replied", refused(400, { status: "DECLINED", error_key: "PRE_REPLY_CONTENT_BLOCKED", error_code: 4007 }), "permanent", "reply-required"],
     ["a line out of new contacts", refused(400, { status: "DECLINED", error_key: "PRE_REPLY_LIMIT_REACHED", error_code: 4009 }), "permanent", "reply-required"],
@@ -70,7 +70,7 @@ describe("sending a message", () => {
 
   it("takes an accepted answer that says the message was declined as a refusal", async () => {
     const error = await failure(send(sendblue(Response.json({ status: "DECLINED", error_key: "OPTED_OUT" }))));
-    expect([error.kind, error.reason]).toEqual(["permanent", "recipient-unreachable"]);
+    expect([error.kind, error.reason]).toEqual(["permanent", "recipient-opted-out"]);
   });
 
   it("calls an answer it can't read, or none, an unknown outcome", async () => {

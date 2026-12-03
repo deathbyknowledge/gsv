@@ -301,9 +301,10 @@ list; answer with the number or the words. Approval prompts list **Allow once**,
 anything else closes the prompt. While Ship works on your message, it carries a 👀
 tapback and the chat shows typing dots, for up to five minutes.
 
-Sending only STOP, or a word like it such as UNSUBSCRIBE, CANCEL or END, opts your
-number out at the operator's messaging provider, and Ship is told it can't reach
-you there; sending START opts you back in. The
+Sending only STOP, or a word like it such as UNSUBSCRIBE, CANCEL or END, as the
+whole message opts your number out at the operator's messaging provider; the word
+inside a longer message doesn't. Until you send START, Ship can't write to you on
+iMessage, and it is told so, so it can reach you another way. The
 number can reach a limited number of new people each day; when that or its other
 daily limits are used up, Ship is told why a message didn't arrive. Group chats
 aren't offered: messages in a group are ignored.
