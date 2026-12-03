@@ -1,6 +1,9 @@
 /** Line marks on the 20px grid at a 1.2 stroke, the style the header, Help and When things happen draw their icons in. */
 export const LINE_ICONS = {
   chat: "M3 3h14v10H8l-5 4V3Z",
+  send: "M10 16.5v-13m-5.5 5.5L10 3.5 15.5 9",
+  mic: "M7.5 5a2.5 2.5 0 0 1 5 0v5a2.5 2.5 0 0 1-5 0V5ZM4.5 10a5.5 5.5 0 0 0 11 0M10 15.5V18",
+  back: "M17 10H3.5m5.5-5.5L3.5 10 9 15.5",
   work: "M2 6.5h16V17H2V6.5Zm5 0v-3h6v3M2 11h16",
   memory: "M3 3h6l1 2 1-2h6v14h-6l-1 1-1-1H3V3Zm7 2v13",
   settings: "M3 5h14M3 15h14M7 2v6M13 12v6",

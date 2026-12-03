@@ -10,7 +10,7 @@ type PasteEvent = {
   currentTarget: { selectionStart: number; selectionEnd: number; setRangeText: (text: string, start: number, end: number, mode: string) => void };
 };
 type PromptKeydown = Pick<KeyboardEvent, "key" | "shiftKey" | "altKey" | "ctrlKey" | "metaKey" | "isComposing" | "preventDefault">;
-type TextareaProps = { onPaste?: (event: PasteEvent) => void; onKeyDown?: (event: PromptKeydown) => void };
+type TextareaProps = { enterkeyhint?: string; onPaste?: (event: PasteEvent) => void; onKeyDown?: (event: PromptKeydown) => void };
 type FakeInput = Pick<HTMLTextAreaElement, "value" | "selectionStart" | "selectionEnd" | "setRangeText" | "setSelectionRange" | "dispatchEvent" | "blur">;
 type Renderable = { render: (props: PromptLineProps, ref: null) => ComponentChildren };
 
@@ -123,6 +123,20 @@ describe("PromptLine Enter", () => {
     const { event, preventDefault } = press();
     await act(async () => { textarea.props.onKeyDown!(event); });
     expect(preventDefault).toHaveBeenCalled();
+    expect(onSubmit).toHaveBeenCalledWith("hello");
+  });
+
+  it("leaves a touch keyboard's return key as a newline and labels it so", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(hover: none) and (pointer: coarse)" }));
+    const onSubmit = vi.fn(() => true);
+    const textarea = await mountedPrompt(() => false, onSubmit);
+    attachInput(textarea, "hello");
+    expect(textarea.props.enterkeyhint).toBe("enter");
+    const { event, preventDefault } = press();
+    await act(async () => { textarea.props.onKeyDown!(event); });
+    expect(preventDefault).not.toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
+    await act(async () => { textarea.props.onKeyDown!(press({ metaKey: true }).event); });
     expect(onSubmit).toHaveBeenCalledWith("hello");
   });
 

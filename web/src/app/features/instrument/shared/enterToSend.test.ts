@@ -74,6 +74,16 @@ describe("entersToSend", () => {
     expect(entersToSend(event)).toBe(false);
     expect(preventDefault).not.toHaveBeenCalled();
   });
+
+  it("leaves a touch keyboard's return key as a newline, and still sends on Ctrl+Enter and Cmd+Enter", () => {
+    const matchMedia = vi.fn((query: string) => ({ matches: query === "(hover: none) and (pointer: coarse)" }));
+    vi.stubGlobal("matchMedia", matchMedia);
+    const { event, preventDefault } = keydown("Enter");
+    expect(entersToSend(event)).toBe(false);
+    expect(preventDefault).not.toHaveBeenCalled();
+    expect(entersToSend(keydown("Enter", { ctrlKey: true }).event)).toBe(true);
+    expect(entersToSend(keydown("Enter", { metaKey: true }).event)).toBe(true);
+  });
 });
 
 describe("insertsNewline", () => {

@@ -1,5 +1,5 @@
 /** The parts of a textarea keydown the helpers read; a Preact keyboard event on a textarea satisfies them. */
-export type TextareaKeydown = Pick<KeyboardEvent, "key" | "shiftKey" | "altKey" | "isComposing" | "preventDefault">;
+export type TextareaKeydown = Pick<KeyboardEvent, "key" | "shiftKey" | "altKey" | "isComposing" | "preventDefault"> & Partial<Pick<KeyboardEvent, "ctrlKey" | "metaKey">>;
 
 /** The parts of a textarea a newline is inserted into. */
 export type NewlineTextarea = Pick<HTMLTextAreaElement, "selectionStart" | "selectionEnd" | "setRangeText" | "dispatchEvent">;
@@ -19,12 +19,19 @@ export function insertsNewline(event: TextareaKeydown, textarea: NewlineTextarea
   return true;
 }
 
+/** A touch keyboard has no Shift+Enter, so its return key keeps the newline and the Send button sends. */
+export function touchKeyboard(): boolean {
+  return globalThis.matchMedia?.("(hover: none) and (pointer: coarse)").matches ?? false;
+}
+
 /**
  * Enter sends from a textarea, as it does in the chat composer; Shift+Enter and Alt+Enter keep the newline and an
- * IME still composing keeps its Enter. Returns true, having claimed the key, when the caller should send.
+ * IME still composing keeps its Enter. On a touch keyboard only Ctrl+Enter or Cmd+Enter, from an attached keyboard,
+ * sends. Returns true, having claimed the key, when the caller should send.
  */
 export function entersToSend(event: TextareaKeydown): boolean {
   if (event.key !== "Enter" || event.shiftKey || event.altKey || event.isComposing) return false;
+  if (touchKeyboard() && !event.ctrlKey && !event.metaKey) return false;
   event.preventDefault();
   return true;
 }

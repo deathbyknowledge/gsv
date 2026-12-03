@@ -1287,9 +1287,10 @@ export function Zen({ onFleet: navigateFleet, onMemory, initialTarget, prefill, 
               onPasteText={foldPaste}
               onHistory={onHistory}
             />
-            {(hasDraft || extras) && <button type="button" class="zen-submit"
+            {(hasDraft || extras) && <button type="button" class="zen-submit" aria-label={t("chat.send")}
               onPointerDown={(event) => { if (promptFocused) event.preventDefault(); }}
-              disabled={!connected || !pid || outbox.sending || recordingVoice} onClick={() => promptRef.current?.submit()}>{t("chat.send")}</button>}
+              disabled={!connected || !pid || outbox.sending || recordingVoice} onClick={() => promptRef.current?.submit()}>
+              <LineIcon path={LINE_ICONS.send} size={22} /><span>{t("chat.send")}</span></button>}
           </div>
           <div ref={voiceSurface} />
           {!currentPlace.online && <div class="zen-feedback" role="status">
