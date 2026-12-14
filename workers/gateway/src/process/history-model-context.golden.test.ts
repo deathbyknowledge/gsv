@@ -9,7 +9,7 @@ import { assistantContextEpochId, assistantGenerationContextId } from "./context
 import {
   GOLDEN_ASSISTANT_METADATA, GOLDEN_EPOCH, GOLDEN_GENERATION, GOLDEN_ORIGINS, GOLDEN_TIME, goldenEvents,
 } from "./history-model-context.fixtures";
-import { MAX_PROCESS_MEDIA_READ_BYTES } from "./internal/lifecycle";
+import { MAX_CONTEXT_IMAGE_BYTES } from "./internal/lifecycle";
 import type { StoredProcessMedia } from "./media";
 
 // Captured against b1ec803751841b597c905b283f6b6882ef103872 before renderer extraction.
@@ -21,6 +21,7 @@ import type { StoredProcessMedia } from "./media";
 // Approved wording change on 2026-09-08: ipc.reply combines the worker process and task ID on one line.
 // Approved wording change on 2026-09-08: correction.text-only omits internal Process terminology.
 // Approved wording change on 2026-10-30: context.changed dates name the weekday.
+// Approved behaviour change on 2026-12-14: images hydrate newest first within MAX_CONTEXT_IMAGE_BYTES, and only for content that is sent.
 beforeEach(() => { vi.spyOn(Date, "now").mockReturnValue(GOLDEN_TIME); });
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -210,22 +211,43 @@ describe("immutable model history baseline", () => {
     });
   });
 
-  it("preserves oversized fallback and assistant consumption of the shared hydration budget", async () => {
+  it("keeps oversized images descriptive and spends the budget only on sent images", async () => {
     const pid = "history-golden-media-budget";
     const stub = await initProcess(pid, ROOT_IDENTITY);
-    const oversized = await putImage(pid, "oversized.png", new Uint8Array(MAX_PROCESS_MEDIA_READ_BYTES + 1));
-    const budgetConsumer = await putImage(pid, "assistant-budget.png", new Uint8Array(MAX_PROCESS_MEDIA_READ_BYTES));
+    const oversized = await putImage(pid, "oversized.png", new Uint8Array(MAX_CONTEXT_IMAGE_BYTES + 1));
+    const budgetConsumer = await putImage(pid, "assistant-budget.png", new Uint8Array(MAX_CONTEXT_IMAGE_BYTES));
     const later = await putImage(pid, "later.png", new Uint8Array([8, 9, 10]));
     await runInProcess(stub, async (process: Process) => {
       process.store.messages.appendMessage("user", "Oversized image stays descriptive.", { media: JSON.stringify([oversized]) });
+      process.store.messages.appendMessage("user", "This image fits the budget.", { media: JSON.stringify([later]) });
       const parent = process.store.messages.appendMessage("assistant", "Assistant attachment is not provider content.", { media: JSON.stringify([budgetConsumer]) });
       process.store.messages.appendRelatedRecord(parent, {
         kind: "message", payload: { direction: "out", text: "Hidden outgoing attachment.", origin: { kind: "run-control" }, media: [later] },
       });
-      process.store.messages.appendMessage("user", "Budget is exhausted before this image.", { media: JSON.stringify([later]) });
       const messages = await process.history.buildContextMessages();
       expect(JSON.stringify(messages, null, 2)).toMatchSnapshot();
-      expect(messages.every((message) => !Array.isArray(message.content) || message.content.every((block) => block.type !== "image"))).toBe(true);
+      const images = messages.flatMap((message) => Array.isArray(message.content) ? message.content : [])
+        .flatMap((block) => block.type === "image" ? [block.data] : []);
+      expect(images).toEqual(["CAkK"]);
+    });
+  });
+
+  it("keeps the newest photos within what the inference worker can hold", async () => {
+    const pid = "history-golden-photo-budget";
+    const stub = await initProcess(pid, ROOT_IDENTITY);
+    const photos: StoredProcessMedia[] = [];
+    for (let index = 0; index < 5; index += 1) {
+      photos.push(await putImage(pid, `photo-${index}.jpg`, new Uint8Array(5_000_000).fill(index), "image/jpeg"));
+    }
+    await runInProcess(stub, async (process: Process) => {
+      for (const photo of photos) {
+        process.store.messages.appendMessage("user", `Here is ${photo.filename}.`, { media: JSON.stringify([photo]) });
+      }
+      const images = (await process.history.buildContextMessages())
+        .flatMap((message) => Array.isArray(message.content) ? message.content : [])
+        .flatMap((block) => block.type === "image" ? [block] : []);
+      expect(images.map((image) => atob(image.data.slice(0, 4)).charCodeAt(0))).toEqual([4]);
+      expect(images.reduce((bytes, image) => bytes + image.data.length * 3 / 4, 0)).toBeLessThanOrEqual(MAX_CONTEXT_IMAGE_BYTES);
     });
   });
 });
