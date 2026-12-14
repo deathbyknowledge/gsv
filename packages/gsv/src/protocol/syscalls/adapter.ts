@@ -249,7 +249,7 @@ export type AdapterPairCreateResult = {
   adapter: string;
   /** The code inside the link, for sending by hand when the link cannot open the messenger. */
   code: string;
-  /** Opens the messenger with the code ready to send to the platform account. */
+  /** Opens the messenger with the code ready to send to the platform account: `https:`, or `sms:` to one number. */
   url: string;
   createdAt: number;
   expiresAt: number;

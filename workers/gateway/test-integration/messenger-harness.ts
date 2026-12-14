@@ -10,11 +10,11 @@ import { slackApiWorkerScript } from "../../adapters/slack/test/fixture-workers"
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const messengerGateway = "gsv-messenger-kernel-test";
 export const messengerGate = "gsv-messenger-wire-test";
-export const messengers = ["telegram", "slack", "discord"] as const;
+export const messengers = ["telegram", "slack", "discord", "imessage"] as const;
 export type Messenger = typeof messengers[number];
-export const adapterWorkers = { telegram: "gsv-managed-telegram-test", slack: "gsv-managed-slack-test", discord: "gsv-shared-discord-test" };
-export const providerWorkers = { telegram: "managed-telegram-api-test", slack: "managed-slack-api-test", discord: "shared-discord-api-test" };
-const channelEntrypoints = { telegram: "ManagedTelegramChannel", slack: "ManagedSlackChannel", discord: "SharedDiscordChannel" };
+export const adapterWorkers = { telegram: "gsv-managed-telegram-test", slack: "gsv-managed-slack-test", discord: "gsv-shared-discord-test", imessage: "gsv-managed-imessage-test" };
+export const providerWorkers = { telegram: "managed-telegram-api-test", slack: "managed-slack-api-test", discord: "shared-discord-api-test", imessage: "managed-imessage-sendblue-test" };
+const channelEntrypoints = { telegram: "ManagedTelegramChannel", slack: "ManagedSlackChannel", discord: "SharedDiscordChannel", imessage: "ManagedIMessageChannel" };
 
 const telegramFixture = `
 let nextId = 100;
@@ -34,6 +34,24 @@ export default {
   }
 };`;
 
+/** Sendblue queues each message and answers with its handle; typing, tapbacks and read receipts just succeed. */
+const sendblueFixture = `
+let nextId = 100;
+const messages = [];
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/messages") return Response.json(messages);
+    const body = await request.json();
+    if (url.pathname === "/api/send-message") {
+      const message_handle = "handle-" + nextId++;
+      messages.push({ method: "send-message", body: { ...body, text: body.content ?? "" } });
+      return Response.json({ status: "QUEUED", message_handle, number: body.number }, { status: 202 });
+    }
+    return Response.json({ status: "SENT" });
+  }
+};`;
+
 /** Faults surround actual provider fixtures; they never answer Kernel admission. */
 function controlledProvider(script: string): string {
   return script.replace(/export default\s*\{/, "const fixture = {") + `
@@ -47,10 +65,10 @@ export default {
       return new Response(null, { status: 204 });
     }
     if (url.pathname === "/__test/attempts") return Response.json(attempts);
-    if (request.method === "POST" && /sendMessage|sendRichMessage|chat.postMessage|channels\\/[0-9]+\\/messages$/.test(url.pathname)) {
+    if (request.method === "POST" && /sendMessage|sendRichMessage|chat.postMessage|channels\\/[0-9]+\\/messages$|api\\/send-message$/.test(url.pathname)) {
       const body = await request.clone().json();
       const text = body.text ?? body.content ?? body.rich_message?.markdown ?? "";
-      attempts.push({ text, destination: body.chat_id ?? body.channel ?? url.pathname, nonce: body.nonce ?? body.client_msg_id });
+      attempts.push({ text, destination: body.chat_id ?? body.channel ?? body.number ?? url.pathname, nonce: body.nonce ?? body.client_msg_id ?? request.headers.get("idempotency-key") });
       const failure = failures.get(text); failures.delete(text);
       if (failure === "retryable") return Response.json({ ok: false, error: "ratelimited", error_code: 429, retry_after: 0, parameters: { retry_after: 0 } }, { status: 429, headers: { "retry-after": "0" } });
       const response = await fixture.fetch(request, env, ctx);
@@ -71,7 +89,7 @@ export function createMessengerHarness() {
   ];
   const providers = messengers.map((id): Unstable_RawConfig => {
     const main = join(temporary, `${id}.mjs`);
-    writeFileSync(main, controlledProvider(id === "discord" ? discordProviderFixture : id === "slack" ? slackApiWorkerScript() : telegramFixture));
+    writeFileSync(main, controlledProvider(id === "discord" ? discordProviderFixture : id === "slack" ? slackApiWorkerScript() : id === "imessage" ? sendblueFixture : telegramFixture));
     const config: Unstable_RawConfig = { name: providerWorkers[id], main, compatibility_date: "2026-09-01" };
     if (id === "discord") {
       config.durable_objects = { bindings: [{ name: "PROVIDER", class_name: "Provider" }] };

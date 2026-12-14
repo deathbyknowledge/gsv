@@ -1,3 +1,4 @@
+import { exceptionDiagnostics } from "../../../../packages/gsv/src/diagnostics.js";
 import {
   managedTelegramConfigured,
   validManagedTelegramWebhookSecret,
@@ -76,10 +77,11 @@ export async function handleManagedTelegramRequest(
   const peer = env.MANAGED_TELEGRAM_PEER.get(id) as ManagedTelegramPeerStub;
   try {
     await peer.handleWebhook(event);
-  } catch {
+  } catch (error) {
     console.warn(JSON.stringify({
       component: "managed_telegram",
       event: "inbound_backlog_rejected",
+      diagnostics: exceptionDiagnostics(error),
     }));
     return Response.json(
       { ok: false, error: "Telegram update could not be accepted" },

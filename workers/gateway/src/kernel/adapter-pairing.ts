@@ -178,7 +178,7 @@ export async function handleAdapterPairCreate(
     return {
       adapter,
       code: `${code.slice(0, 4)}-${code.slice(4, 8)}-${code.slice(8)}`,
-      url: requireHttpsUrl(link.url),
+      url: requirePairingLinkUrl(link.url),
       createdAt: created.createdAt,
       expiresAt: created.expiresAt,
     };
@@ -614,14 +614,19 @@ function messengerSetupUrl(origin: string, adapter: string): string {
   return url.toString();
 }
 
-function requireHttpsUrl(value: string): string {
+/**
+ * A link the person's client opens: a web page, or Messages on one phone number, as iMessage has
+ * no web address that opens a chat. Nothing else, so an adapter can't hand a client script to run.
+ */
+function requirePairingLinkUrl(value: string): string {
   let url: URL;
   try {
     url = new URL(value);
   } catch {
     throw new Error("Adapter returned an invalid pairing link");
   }
-  if (url.protocol !== "https:") throw new Error("Adapter returned an invalid pairing link");
+  const opensMessages = url.protocol === "sms:" && /^\+[1-9][0-9]{6,14}$/.test(url.pathname);
+  if (url.protocol !== "https:" && !opensMessages) throw new Error("Adapter returned an invalid pairing link");
   return url.toString();
 }
 

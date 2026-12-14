@@ -375,16 +375,19 @@ binding, which the composition adds; see
 
 Enabled adapters require their application secrets declared in the adapter
 manifest, along with its `requiredVariables`. Telegram needs its bot username
-and public webhook origin, Slack its public origin, and Discord its application
-ID. A manifest's `optionalVariables` reach the Worker only when set, so an
+and public webhook origin, Slack its public origin, Discord its application ID,
+and iMessage its Sendblue line's number. A manifest's `optionalVariables` reach the Worker only when set, so an
 explicit empty value still counts; WhatsApp uses this for
 `WHATSAPP_UNREACHABLE_CALLING_CODES`. `WHATSAPP_SUPPORTED_COUNTRIES` limits
 WhatsApp to the countries the operator serves, as `country:calling code` pairs
 such as `ES:34,PT:351`: messages from other countries are dropped without a
-reply, and nothing is sent to them. WhatsApp and Telegram also take an
+reply, and nothing is sent to them. WhatsApp, Telegram and iMessage also take an
 optional `GSV_SIGNUP_URL`, the HTTPS signup page for people without a Ship,
 such as `https://signup.<account host>/`; when set, a sender with no
-connection is offered it. The common runtime binds Accounts, Gateway and each adapter's lifecycle
+connection is offered it. Sendblue doesn't sign its webhooks, so iMessage's
+`SENDBLUE_WEBHOOK_SECRET`, at least 32 random characters, must also be set on the
+account's `receive` webhook in Sendblue; the Worker refuses any notification
+without it. The common runtime binds Accounts, Gateway and each adapter's lifecycle
 service; the manifest inventories every owned Durable Object namespace,
 including retained legacy namespaces. Their public callback routes and provider application registration
 belong to the operator; enabling a Worker alone does not complete that external

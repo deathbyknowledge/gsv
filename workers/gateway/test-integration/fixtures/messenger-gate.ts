@@ -2,16 +2,18 @@ import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 import type { AdapterGatewayInterface, AdapterInstallationContext, AdapterGatewayFrame as Frame } from "@humansandmachines/gsv/protocol";
 import type { AdapterGatewayService, AdapterService } from "@humansandmachines/gsv/services/adapters";
 
-type Adapter = "telegram" | "slack" | "discord";
+type Adapter = "telegram" | "slack" | "discord" | "imessage";
 type Gateway = AdapterGatewayInterface & AdapterGatewayService;
 type Env = {
   STATE: DurableObjectNamespace<MessengerGateState>;
   TELEGRAM_GATEWAY: Gateway;
   SLACK_GATEWAY: Gateway;
   DISCORD_GATEWAY: Gateway;
+  IMESSAGE_GATEWAY: Gateway;
   CHANNEL_TELEGRAM: AdapterService;
   CHANNEL_SLACK: AdapterService;
   CHANNEL_DISCORD: AdapterService;
+  CHANNEL_IMESSAGE: AdapterService;
 };
 export type AdmissionRecord = {
   adapter: Adapter;
@@ -53,7 +55,7 @@ export class MessengerGateState extends DurableObject<Env> {
 }
 
 export class MessengerGatewayGate extends WorkerEntrypoint<Env, { id: Adapter }> {
-  private gateway(): Gateway { return { telegram: this.env.TELEGRAM_GATEWAY, slack: this.env.SLACK_GATEWAY, discord: this.env.DISCORD_GATEWAY }[this.ctx.props.id]; }
+  private gateway(): Gateway { return { telegram: this.env.TELEGRAM_GATEWAY, slack: this.env.SLACK_GATEWAY, discord: this.env.DISCORD_GATEWAY, imessage: this.env.IMESSAGE_GATEWAY }[this.ctx.props.id]; }
   async serviceFrame(installation: AdapterInstallationContext, frame: Frame): Promise<Frame | null> {
     if (frame.type !== "req" || frame.call !== "adapter.inbound") return await this.gateway().serviceFrame(installation, frame);
     // SAFETY: These records observe real adapter.inbound frames; the actual Gateway validates them below.
@@ -70,7 +72,7 @@ export class MessengerGatewayGate extends WorkerEntrypoint<Env, { id: Adapter }>
 }
 
 export class MessengerChannelGate extends WorkerEntrypoint<Env, { id: Adapter }> {
-  private channel(): AdapterService { return { telegram: this.env.CHANNEL_TELEGRAM, slack: this.env.CHANNEL_SLACK, discord: this.env.CHANNEL_DISCORD }[this.ctx.props.id]; }
+  private channel(): AdapterService { return { telegram: this.env.CHANNEL_TELEGRAM, slack: this.env.CHANNEL_SLACK, discord: this.env.CHANNEL_DISCORD, imessage: this.env.CHANNEL_IMESSAGE }[this.ctx.props.id]; }
   async adapterDescribe() { return await this.channel().adapterDescribe(); }
   async adapterStatus(...args: Parameters<NonNullable<AdapterService["adapterStatus"]>>) { return await this.channel().adapterStatus!(...args); }
   async adapterSetActivity(...args: Parameters<NonNullable<AdapterService["adapterSetActivity"]>>) { return await this.channel().adapterSetActivity!(...args); }

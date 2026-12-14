@@ -72,6 +72,20 @@
       ]
     },
     {
+      "id": "first-run-messengers",
+      "paths": [
+        "web/src/app/features/instrument/onboarding/FirstRunScreen.tsx",
+        "web/src/app/features/instrument/onboarding/MessengerIcon.tsx"
+      ],
+      "docs": [
+        "docs/get-started/index.md",
+        "docs/how-to/messengers.md"
+      ],
+      "manual": [
+        "pages/integrations/adapters-routing.md"
+      ]
+    },
+    {
       "id": "settings-mcp",
       "paths": [
         "web/src/app/features/instrument/settings/Mcp.tsx",
@@ -280,7 +294,8 @@
     {
       "id": "adapters",
       "paths": [
-        "workers/adapters/**"
+        "workers/adapters/**",
+        "workers/gateway/src/kernel/adapter-pairing.ts"
       ],
       "docs": [
         "docs/how-to/messengers.md",

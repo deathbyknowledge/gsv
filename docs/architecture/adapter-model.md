@@ -2,7 +2,7 @@
 
 Use this page when you want to understand how GSV connects an open-ended set of
 external messaging systems to the same durable process model used by the CLI
-and Desktop. Discord, Telegram, Slack, and WhatsApp are bundled adapter
+and Desktop. Discord, Telegram, Slack, WhatsApp, and iMessage are bundled adapter
 implementations, not a closed list of transports recognized by the Kernel.
 
 ## Why adapters exist
@@ -159,6 +159,12 @@ same route even when Meta withholds the number. That holds when the user ID firs
 came alone and only heard how to connect; a user ID with a connection of its own
 keeps it. Replies address a user ID as
 Meta's `recipient` and a number as `to`.
+iMessage arrives through Sendblue, which doesn't sign its webhooks: the adapter
+requires the static secret Sendblue sends with each one, compares it in constant
+time before reading the body, and derives one peer from the sender's iMessage
+handle, a number in E.164 or an Apple Account email. A message that Sendblue
+received as SMS or RCS never reaches a route, since an SMS sender's number can be
+forged.
 Each peer owns an exclusive route containing the installation, local uid, and a
 fresh generation. Inbound records and queued replies retain that generation and
 recheck it immediately before crossing the Gateway or provider boundary, so
@@ -468,7 +474,8 @@ and held messages intact.
 Outcomes that may already have reached a provider are reported as
 ambiguous and are not replayed; Discord can additionally reuse an
 enforced deterministic nonce, while Telegram conservatively uses at-most-once
-delivery for ambiguous outcomes. The Kernel retains retry-safe delivery as scheduled work,
+delivery for ambiguous outcomes, and so does iMessage, whose idempotency key Sendblue
+doesn't document how long it keeps. The Kernel retains retry-safe delivery as scheduled work,
 shows typing before each attempt and ends the run's acknowledgement after it, and removes the reply route after success or
 after a terminal delivery notice is accepted by the Process. The canonical
 Message remains in conversation history and its delivery outcome remains
@@ -534,13 +541,16 @@ to a local uid. That mapping is what allows inbound messages to reach the right
 process and lets authenticated native callbacks submit an exact pending
 human-in-the-loop decision as that linked human.
 
-An adapter whose descriptor declares `pairingLinks`, as WhatsApp and Telegram
+An adapter whose descriptor declares `pairingLinks`, as WhatsApp, Telegram and iMessage
 do, connects people from a link. A signed-in human calls `adapter.pair.create`.
 The Kernel mints a single-use code, keeps only its hash beside the owner, their
 credential epoch and a ten-minute expiry, and asks the adapter for a link that
 carries it. The adapter records which installation offered the code in a claim
 keyed by the code and returns a messenger link, such as a prefilled `wa.me`
-message or a Telegram `start` parameter. When a message carries the code, the
+message, an `sms:` link that opens Messages on the iMessage number with
+the message filled in, or a Telegram `start` parameter. The Kernel accepts an
+`https:` link, or an `sms:` link to one number in E.164, and nothing a browser
+would run. When a message carries the code, the
 adapter binds the claim to its sender and calls `redeemAdapterPairing` on the
 Gateway entrypoint, which resolves the installation through the directory. The
 Kernel checks the hash, expiry and owner, then runs the ordinary confirmation as
@@ -591,7 +601,7 @@ choices behind **Other options**. The first message that requested the code is n
 input. These platform replies (the reminder, link and move answers, unsupported
 message types) come in English, Spanish or Portuguese from what the messenger
 reports about the sender, since a sender without a Ship has no language
-preference: the Telegram app's language, or the WhatsApp number's calling code
+preference: the Telegram app's language, or the WhatsApp or iMessage number's calling code
 (or the country of a WhatsApp user ID). The shared
 `workers/adapters/shared/src/platform-replies.ts` owns the texts and accepts
 the move answers in any of them. When WhatsApp withholds a message instead of
@@ -715,6 +725,11 @@ Examples:
 - Discord uses a bot token and long-lived gateway connection behavior.
 - WhatsApp accepts a free-form reply only within 24 hours of the person's last
   message and needs approved templates after that.
+- iMessage goes through a Sendblue line, which sends files only to someone who has
+  written to it, limits the new contacts it reaches each day, and falls back to SMS
+  for people without iMessage. It has no buttons, so choices and approvals arrive
+  as numbered lists, and the adapter uploads each attachment to Sendblue's file
+  store before sending it.
 - Platforms differ in media support, typing indicators, group semantics, and peer identity shapes.
 
 Those quirks belong inside the adapter worker, not in the Kernel or process

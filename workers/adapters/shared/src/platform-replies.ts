@@ -2,11 +2,11 @@
  * What a messenger platform says to a sender itself, before or around their Ship: how to connect,
  * a link that cannot be used, a message type it cannot receive. A sender who has no Ship yet has no
  * language preference anywhere, so these replies follow what the messenger tells about the sender:
- * the app's language on Telegram, the number's country on WhatsApp. Ship's own messages follow
+ * the app's language on Telegram, the number's country on WhatsApp and iMessage. Ship's own messages follow
  * its owner's preference instead.
  */
 export type ReplyLanguage = "en" | "es" | "pt";
-export type ReplyMessenger = "Telegram" | "WhatsApp";
+export type ReplyMessenger = "Telegram" | "WhatsApp" | "iMessage";
 
 export type PlatformReplies = {
   unavailable: string;
@@ -61,9 +61,21 @@ export function replyLanguageFromPhoneNumber(digits: string): ReplyLanguage {
 }
 
 const UNSUPPORTED_KINDS = {
-  en: { Telegram: "text or a supported attachment", WhatsApp: "text, a photo, a document, a voice note or a location" },
-  es: { Telegram: "texto o un archivo adjunto compatible", WhatsApp: "texto, una foto, un documento, una nota de voz o una ubicación" },
-  pt: { Telegram: "texto ou um anexo compatível", WhatsApp: "texto, uma foto, um documento, uma mensagem de voz ou uma localização" },
+  en: {
+    Telegram: "text or a supported attachment",
+    WhatsApp: "text, a photo, a document, a voice note or a location",
+    iMessage: "text, a photo, a video, a voice message, a file or a location",
+  },
+  es: {
+    Telegram: "texto o un archivo adjunto compatible",
+    WhatsApp: "texto, una foto, un documento, una nota de voz o una ubicación",
+    iMessage: "texto, una foto, un vídeo, un mensaje de voz, un archivo o una ubicación",
+  },
+  pt: {
+    Telegram: "texto ou um anexo compatível",
+    WhatsApp: "texto, uma foto, um documento, uma mensagem de voz ou uma localização",
+    iMessage: "texto, uma foto, um vídeo, uma mensagem de voz, um arquivo ou uma localização",
+  },
 } as const;
 
 const ENGLISH = (messenger: ReplyMessenger): PlatformReplies => {

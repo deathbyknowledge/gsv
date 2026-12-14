@@ -1,4 +1,4 @@
-import type { InteractionOrigin } from "@humansandmachines/gsv/protocol";
+import { adapterDisplayName, type InteractionOrigin } from "@humansandmachines/gsv/protocol";
 import type { AdapterSurface } from "../adapter-interface";
 import type { ReplyDestination } from "../process/internal/schemas";
 
@@ -27,7 +27,7 @@ export function formatReplyDestinationForContext(
         surface.id,
         surface.threadId ?? "",
       ]),
-      description: `this ${titleCase(adapterDestination.adapter)} ${surfaceLabel}`,
+      description: `this ${adapterDisplayName(adapterDestination.adapter)} ${surfaceLabel}`,
     };
   }
   if (origin.kind === "scheduler") return PROCESS_REPLY_DESTINATION;
@@ -58,7 +58,7 @@ export function formatInteractionOriginForContext(
   if (!origin) return null;
 
   if (origin.kind === "adapter") {
-    const adapter = titleCase(origin.adapter);
+    const adapter = adapterDisplayName(origin.adapter);
     const surface = formatAdapterSurfaceForContext(origin.surface);
     const actor = origin.surface.kind === "dm" ? null : origin.actorLabel || origin.actorId;
     return [adapter, surface ? ` ${surface}` : "", actor ? ` from ${actor}` : ""].join("");
@@ -105,17 +105,3 @@ function formatAdapterSurfaceForContext(surface: AdapterSurface): string {
   }
   return `${surface.kind} ${label}`;
 }
-
-function titleCase(value: string): string {
-  const trimmed = value.trim();
-  if (!trimmed) return value;
-  const known = new Map([
-    ["whatsapp", "WhatsApp"],
-    ["discord", "Discord"],
-    ["gsv", "GSV"],
-  ]);
-  const mapped = known.get(trimmed.toLowerCase());
-  if (mapped) return mapped;
-  return `${trimmed.slice(0, 1).toUpperCase()}${trimmed.slice(1)}`;
-}
-

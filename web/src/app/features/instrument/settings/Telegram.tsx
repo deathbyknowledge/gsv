@@ -8,7 +8,7 @@ import {
   useDisconnectConsoleAdapterPairing,
   useInspectConsoleAdapterPairing,
 } from "../../../services/system/useConsoleData";
-import { SharedDiscordOnboardingFlow, ManagedSlackOnboardingFlow, ManagedTelegramOnboardingFlow, ManagedWhatsAppOnboardingFlow, type ManagedMessengerId, type ManagedTelegramDependencies } from "./messengers/ManagedTelegramOnboardingFlow";
+import { SharedDiscordOnboardingFlow, ManagedIMessageOnboardingFlow, ManagedSlackOnboardingFlow, ManagedTelegramOnboardingFlow, ManagedWhatsAppOnboardingFlow, type ManagedMessengerId, type ManagedTelegramDependencies } from "./messengers/ManagedTelegramOnboardingFlow";
 
 /** Renders one step of a console connect flow inside our panel, without the console's page chrome. */
 function CompactFlowShell({ flow, current, onStep }: ConnectFlowShellProps): ComponentChildren {
@@ -55,6 +55,8 @@ export function MessengerPairing({ adapter, disabled, onClose, onConnected, link
       ? ManagedSlackOnboardingFlow
       : adapter === "whatsapp"
         ? ManagedWhatsAppOnboardingFlow
+      : adapter === "imessage"
+        ? ManagedIMessageOnboardingFlow
         : SharedDiscordOnboardingFlow;
   return <Flow dependencies={compactTelegramDependencies} disabled={disabled} onBack={onClose} onConnected={onConnected} links={links} onRefreshLinks={onRefreshLinks} />;
 }

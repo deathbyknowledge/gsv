@@ -11,6 +11,7 @@ import type {
   BinaryBody,
 } from "@humansandmachines/gsv/protocol";
 import {
+  adapterDisplayName,
   binaryBodySchema,
   cancelBinaryBody,
   adapterSendResultSchema,
@@ -388,14 +389,21 @@ async function deliverAdapterMessageOwned(
 
 /** The Kernel's own words for an adapter failure: provider text stays in diagnostics, and a refusal says what to do. */
 function publicAdapterDeliveryError(adapter: string, retryable: boolean, reason?: AdapterDeliveryRefusal): string {
-  const name = adapter === "whatsapp"
-    ? "WhatsApp"
-    : adapter.charAt(0).toUpperCase() + adapter.slice(1);
+  const name = adapterDisplayName(adapter);
   if (reason === "reply-required") {
     return `${name} delivers this only after the person writes to you again. Reach them another way, or wait until they write.`;
   }
   if (reason === "attachments-need-reply") {
     return `${name} delivers attachments only after the person writes to you again. Send the text without attachments now, and the attachments once they reply.`;
+  }
+  if (reason === "recipient-unreachable") {
+    return `${name} can't deliver here: the person blocked the ${name} account, or the chat is gone. Reach them another way; it works again once they unblock it.`;
+  }
+  if (reason === "recipient-opted-out") {
+    return `${name} can't deliver here: the person turned off messages from the ${name} account, as by sending STOP. Reach them another way, and tell them to send START there to turn it back on.`;
+  }
+  if (reason === "quota-exhausted") {
+    return `${name} has sent all the messages its plan allows for now. It can still answer right after the person writes; reach them another way for anything else.`;
   }
   return retryable
     ? `${name} delivery is temporarily unavailable`

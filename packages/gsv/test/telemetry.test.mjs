@@ -448,6 +448,7 @@ describe("ship.message.committed", () => {
     assert.equal(shipPlatformFromAdapter("telegram"), "telegram");
     assert.equal(shipPlatformFromAdapter("Discord"), "discord");
     assert.equal(shipPlatformFromAdapter("slack"), "slack");
+    assert.equal(shipPlatformFromAdapter("imessage"), "imessage");
     assert.equal(shipPlatformFromAdapter("whatsapp"), "other");
     assert.equal(shipPlatformFromAdapter("web"), "other");
     assert.equal(shipPlatformFromAdapter(""), "other");

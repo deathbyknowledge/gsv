@@ -1,0 +1,73 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gsv-managed-imessage-test",
+  "main": "src/managed.ts",
+  "compatibility_date": "2026-07-29",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "vars": {
+    "SENDBLUE_API_KEY_ID": "test-key-id",
+    "SENDBLUE_API_SECRET_KEY": "test-secret-key",
+    "SENDBLUE_WEBHOOK_SECRET": "test-webhook-secret-0123456789abcdef",
+    "SENDBLUE_FROM_NUMBER": "+13055550100",
+    "GSV_SIGNUP_URL": "https://signup.gsv.test/"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MANAGED_IMESSAGE_PEER",
+        "class_name": "ManagedIMessagePeer"
+      },
+      {
+        "name": "MANAGED_IMESSAGE_PAIRING",
+        "class_name": "ManagedIMessagePairing"
+      },
+      {
+        "name": "IMESSAGE_INSTALLATIONS",
+        "class_name": "IMessageInstallation"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "ManagedIMessagePeer",
+        "ManagedIMessagePairing",
+        "IMessageInstallation"
+      ]
+    }
+  ],
+  "services": [
+    {
+      "binding": "GATEWAY",
+      "service": "managed-imessage-gateway-test",
+      "entrypoint": "AdapterGatewayEntrypoint",
+      "props": {
+        "id": "imessage",
+        "calls": [
+          "adapter.inbound",
+          "adapter.state.update"
+        ]
+      }
+    },
+    {
+      "binding": "SENDBLUE_API",
+      "service": "managed-imessage-sendblue-test"
+    },
+    {
+      "binding": "ACCOUNTS",
+      "service": "managed-imessage-gateway-test",
+      "entrypoint": "AdapterGatewayEntrypoint"
+    },
+    {
+      "binding": "LIFECYCLE",
+      "service": "gsv-managed-imessage-test",
+      "entrypoint": "IMessageLifecycleEntrypoint",
+      "props": {
+        "authority": "installation-deletion"
+      }
+    }
+  ]
+}

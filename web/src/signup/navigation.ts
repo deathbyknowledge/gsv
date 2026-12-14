@@ -16,7 +16,7 @@ export function signupHomepage(accountsOrigin: string): string | undefined {
 }
 
 /** The messengers that send people without a Ship to signup; a signup from one opens its connection on the new Ship. */
-const SIGNUP_MESSENGERS = ["whatsapp", "telegram"];
+const SIGNUP_MESSENGERS = ["whatsapp", "telegram", "imessage"];
 
 /** The messenger a signup came from: its link's `utm_source`, which a messenger sets to its own name. */
 export function signupMessenger(utmSource: string | undefined): string | null {

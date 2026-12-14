@@ -626,7 +626,7 @@ messenger connect slack < code.txt
 ```
 
 `setup` returns adapter-owned instructions. When it reports `pairingLinks: true`,
-as for WhatsApp and Telegram, send the user its `setupUrl`: they connect on that
+as for WhatsApp, Telegram and iMessage, send the user its `setupUrl`: they connect on that
 page in Settings, and there is no code for Ship to collect. Otherwise the user can
 paste the code they get into their conversation and let Ship connect it for them.
 Save the code to a file with Write, read it through stdin, then remove the file;

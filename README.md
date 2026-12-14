@@ -30,7 +30,7 @@ account and run your own.
 | [`workers/gateway/`](workers/gateway/) | The Gateway: the Kernel (identity, capabilities, syscalls, routing, schedules), agent processes, conversations and the cloud target |
 | [`workers/installations/`](workers/installations/) | Accounts: the directory of Ships, sign-in, onboarding and operator administration |
 | [`workers/inference/`](workers/inference/), [`packages/inference/`](packages/inference/) | Model requests and provider integration |
-| [`workers/adapters/`](workers/adapters/) | Messengers: WhatsApp, Telegram, Slack, Discord and email |
+| [`workers/adapters/`](workers/adapters/) | Messengers: WhatsApp, Telegram, iMessage, Slack, Discord and email |
 | [`workers/instances/`](workers/instances/) | Optional cloud browsers and cloud computers |
 | [`workers/pds/`](workers/pds/) | Optional AT Protocol host for each Ship's public profile |
 | [`workers/ripgit/`](workers/ripgit/) | Git-backed repositories and file storage |

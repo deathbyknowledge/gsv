@@ -12,13 +12,15 @@ import { useT, type TextKey } from "../../../i18n/locale";
 import { INSTRUMENT_MESSENGERS_KEY } from "../wire/queryKeys";
 import { loadMessengerConnections } from "../settings/messengerConnectionsService";
 import { MessengerCard } from "../settings/messengers/MessengerCard";
-import { MessengerSteps, type MessengerChoice } from "../settings/messengers/MessengerSteps";
+import type { MessengerChoice } from "../settings/messengers/messengerChat";
+import { MessengerSteps } from "../settings/messengers/MessengerSteps";
 import { MessengerIcon } from "./MessengerIcon";
 import { messengerUnavailable } from "../../../services/deployment";
 
 const MESSENGERS: ReadonlyArray<{ id: MessengerChoice; name: string; sub: TextKey }> = [
   { id: "whatsapp", name: "WhatsApp", sub: "onboarding.surface.whatsappSub" },
   { id: "telegram", name: "Telegram", sub: "onboarding.surface.telegramSub" },
+  { id: "imessage", name: "iMessage", sub: "onboarding.surface.imessageSub" },
 ];
 
 type Props = {

@@ -92,6 +92,15 @@ describe("first-run screen", () => {
     expect(onComplete).toHaveBeenCalledOnce();
   });
 
+  it("offers iMessage where the operator has it", async () => {
+    adapters = [...adapters, managedAdapter("imessage")];
+    await mount();
+    await vi.waitFor(() => expect(cards()).toEqual(["WhatsApp", "Telegram", "iMessage"]));
+    expect(card("iMessage")?.props).toMatchObject({ action: "Chat on iMessage", primary: false, sub: "Message Ship from iMessage on your iPhone" });
+    await toggle("iMessage");
+    expect(pairings().map((node) => node.props.adapter)).toEqual(["imessage"]);
+  });
+
   it("opens one card at a time from its header, which also closes it", async () => {
     await mount();
     await vi.waitFor(() => expect(card("WhatsApp")).toBeDefined());
