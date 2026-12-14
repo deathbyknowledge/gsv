@@ -4,6 +4,7 @@ import type { InternalRequestFrame } from "../protocol/protocol/process-frames";
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import { deferred, runInProcess, ROOT_IDENTITY, initProcess } from "./do-test-harness";
+import { MAX_CONTEXT_IMAGE_BYTES } from "./internal/lifecycle";
 
 describe("proc.send", () => {
   it("retains resources above the model hydration budget", async () => {
@@ -566,7 +567,7 @@ describe("proc.send", () => {
       });
       const storageOverride = vi.spyOn(process, "storage", "get").mockReturnValue({
         get: vi.fn(async (key: string) => ({
-          size: key.endsWith("oversized") ? 25 * 1024 * 1024 + 1 : 15 * 1024 * 1024,
+          size: key.endsWith("oversized") ? MAX_CONTEXT_IMAGE_BYTES + 1 : MAX_CONTEXT_IMAGE_BYTES / 2 + 1,
           arrayBuffer,
           body: { cancel: vi.fn(async () => {}) },
         })),

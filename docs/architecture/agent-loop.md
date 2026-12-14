@@ -342,9 +342,11 @@ Incoming media and image-bearing tool results are stored outside the message
 table in R2. New message boundaries carry revision-bound resource blocks; the
 Process retains external sources once in the run-as agent's immutable archive.
 Before a model call, it includes the actionable path in attachment text and
-hydrates stored raster images into native image content blocks. Audio, video,
-vector image, and document media retain the same reference alongside transcript
-or descriptive fallback text.
+hydrates stored raster images into native image content blocks. Hydration runs
+newest first and stops at 8 MiB of image bytes per context, the size the
+inference worker can hold, so older images keep only their attachment text and
+any description. Audio, video, vector image, and document media retain the same
+reference alongside transcript or descriptive fallback text.
 
 For the supported upgrade path, legacy tool-result rows that contain a typed
 image inside JSON text are reconstructed as image blocks with the encoded bytes

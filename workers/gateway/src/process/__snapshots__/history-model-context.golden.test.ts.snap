@@ -1,5 +1,71 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`immutable model history baseline > keeps oversized images descriptive and spends the budget only on sent images 1`] = `
+"[
+  {
+    "role": "user",
+    "content": [
+      {
+        "type": "text",
+        "text": "Oversized image stays descriptive."
+      },
+      {
+        "type": "text",
+        "text": "Attached image \\"oversized.png\\" [image/png] 8.0 MB\\nPath: /var/media/0/history-golden-media-budget/oversized.png"
+      }
+    ],
+    "timestamp": 1700000000000
+  },
+  {
+    "role": "user",
+    "content": [
+      {
+        "type": "text",
+        "text": "This image fits the budget."
+      },
+      {
+        "type": "text",
+        "text": "Attached image \\"later.png\\" [image/png] 3 B\\nPath: /var/media/0/history-golden-media-budget/later.png"
+      },
+      {
+        "type": "image",
+        "data": "CAkK",
+        "mimeType": "image/png"
+      }
+    ],
+    "timestamp": 1700000000000
+  },
+  {
+    "role": "assistant",
+    "content": [
+      {
+        "type": "text",
+        "text": "Assistant attachment is not provider content."
+      }
+    ],
+    "api": "",
+    "provider": "",
+    "model": "",
+    "usage": {
+      "input": 0,
+      "output": 0,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "totalTokens": 0,
+      "cost": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "total": 0
+      }
+    },
+    "stopReason": "stop",
+    "timestamp": 1700000000000
+  }
+]"
+`;
+
 exports[`immutable model history baseline > preserves exact mixed groups, origin annotations, event prose, and provider order 1`] = `
 "[
   {
@@ -589,67 +655,6 @@ exports[`immutable model history baseline > preserves hydrated and fallback medi
       }
     ],
     "isError": false,
-    "timestamp": 1700000000000
-  }
-]"
-`;
-
-exports[`immutable model history baseline > preserves oversized fallback and assistant consumption of the shared hydration budget 1`] = `
-"[
-  {
-    "role": "user",
-    "content": [
-      {
-        "type": "text",
-        "text": "Oversized image stays descriptive."
-      },
-      {
-        "type": "text",
-        "text": "Attached image \\"oversized.png\\" [image/png] 25.0 MB\\nPath: /var/media/0/history-golden-media-budget/oversized.png"
-      }
-    ],
-    "timestamp": 1700000000000
-  },
-  {
-    "role": "assistant",
-    "content": [
-      {
-        "type": "text",
-        "text": "Assistant attachment is not provider content."
-      }
-    ],
-    "api": "",
-    "provider": "",
-    "model": "",
-    "usage": {
-      "input": 0,
-      "output": 0,
-      "cacheRead": 0,
-      "cacheWrite": 0,
-      "totalTokens": 0,
-      "cost": {
-        "input": 0,
-        "output": 0,
-        "cacheRead": 0,
-        "cacheWrite": 0,
-        "total": 0
-      }
-    },
-    "stopReason": "stop",
-    "timestamp": 1700000000000
-  },
-  {
-    "role": "user",
-    "content": [
-      {
-        "type": "text",
-        "text": "Budget is exhausted before this image."
-      },
-      {
-        "type": "text",
-        "text": "Attached image \\"later.png\\" [image/png] 3 B\\nPath: /var/media/0/history-golden-media-budget/later.png"
-      }
-    ],
     "timestamp": 1700000000000
   }
 ]"

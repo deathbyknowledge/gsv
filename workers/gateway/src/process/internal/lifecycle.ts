@@ -140,6 +140,12 @@ export const RUNTIME_EVENT_WAKE_MESSAGE =
 
 export const MAX_PROCESS_MEDIA_READ_BYTES = 25 * 1024 * 1024;
 
+/**
+ * Image bytes one model context carries. Base64 and the provider request copy
+ * them several times inside the inference worker, which has 128 MB of memory.
+ */
+export const MAX_CONTEXT_IMAGE_BYTES = 8 * 1024 * 1024;
+
 export type ResourceRetentionOptions = {
   runId?: string;
   signal?: AbortSignal;

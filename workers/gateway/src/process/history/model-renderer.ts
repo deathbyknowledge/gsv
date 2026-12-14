@@ -11,7 +11,7 @@ import type { MessageMetadata } from "../storage/records";
 import { renderHistoryEvent } from "./event-renderer";
 import { formatInteractionOriginForContext, formatReplyDestinationForContext } from "../../prompts/context-origin";
 export { formatInteractionOriginForContext, formatReplyDestinationForContext } from "../../prompts/context-origin";
-import { MAX_PROCESS_MEDIA_READ_BYTES } from "../internal/lifecycle";
+import { MAX_CONTEXT_IMAGE_BYTES } from "../internal/lifecycle";
 
 /** One original message and its ordered typed members share a model-context position. */
 export type ModelHistoryGroup = {
@@ -61,21 +61,23 @@ export async function renderContextHistory(
 ): Promise<Message[]> {
   const visibleGroups = groups.filter(hasModelHistoryMessage);
   const messages = renderModelHistory(visibleGroups, options);
-  const budget = { remainingBytes: MAX_PROCESS_MEDIA_READ_BYTES };
-  for (let index = 0; index < visibleGroups.length; index += 1) {
+  const budget = { remainingBytes: MAX_CONTEXT_IMAGE_BYTES };
+  // The newest images claim the budget first; older ones keep their descriptions.
+  for (let index = visibleGroups.length - 1; index >= 0; index -= 1) {
     const group = visibleGroups[index]!;
     if (!group.compatibility.hasMedia) continue;
-    // Existing histories hydrate every media-bearing group, including assistant groups.
-    // Their reads consume the shared budget even when their content is not projected.
     const primary = group.records[0];
+    const message = messages[index]!;
+    const userContent = primary.kind === "message" || (primary.kind === "event" && message.role === "user");
+    // Other groups never send their media content, so they must not spend the budget.
+    if (!userContent && message.role !== "toolResult") continue;
     const text = primary.kind === "message"
       ? inboundMessageText(group.compatibility.text, primary.payload)
       : primary.kind === "event"
         ? modelEventText(primary.payload)
         : group.compatibility.text;
     const content = await hydrate(text, group.compatibility.mediaJson!, budget);
-    const message = messages[index]!;
-    if (primary.kind === "message" || (primary.kind === "event" && message.role === "user")) {
+    if (userContent) {
       messages[index] = { role: "user", content, timestamp: group.createdAt };
     } else if (message.role === "toolResult") {
       messages[index] = { ...message, content };
