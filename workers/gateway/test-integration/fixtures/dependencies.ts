@@ -470,6 +470,10 @@ export default class TestDependencies
       : { found: false };
   }
 
+  async deploymentFrozen(): Promise<boolean> {
+    return false;
+  }
+
   async authorizeInstallationOnboarding(
     input: AuthorizeInstallationOnboardingInput,
   ): Promise<InstallationOnboardingAuthorization> {
