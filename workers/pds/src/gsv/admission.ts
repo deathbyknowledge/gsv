@@ -1,9 +1,9 @@
-import type { InstallationDirectoryService, InstallationState } from "@humansandmachines/gsv/services/directory";
+import type { InstallationDirectoryService, InstallationDirectoryState } from "@humansandmachines/gsv/services/directory";
 import type { HostedRepo } from "../host/repo";
 import { XrpcError, type Admission } from "../host/xrpc";
 
 /** States in which Accounts is retiring an installation and its data. */
-const RETIRED: ReadonlySet<InstallationState> = new Set(["retained", "deleting", "deleted"]);
+const RETIRED: ReadonlySet<InstallationDirectoryState> = new Set(["retained", "deleting", "deleted"]);
 /** How many changes an installation's account follows in one call before it leaves the rest to a later one. */
 const FOLLOW_ATTEMPTS = 3;
 

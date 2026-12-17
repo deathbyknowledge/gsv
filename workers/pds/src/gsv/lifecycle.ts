@@ -1,5 +1,5 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
-import type { InstallationState } from "@humansandmachines/gsv/services/directory";
+import type { InstallationDirectoryState } from "@humansandmachines/gsv/services/directory";
 import {
   installationDeletionRequestSchema,
   type InstallationDeletionReceipt,
@@ -18,7 +18,7 @@ import type { PdsEnv } from "./env";
 import { LEXICON_REPOSITORY } from "./lexicons";
 
 /** States in which Accounts has retired an installation; only these admit deleting it. */
-const RETIRED: ReadonlySet<InstallationState> = new Set(["retained", "deleting", "deleted"]);
+const RETIRED: ReadonlySet<InstallationDirectoryState> = new Set(["retained", "deleting", "deleted"]);
 
 // Cloudflare SQLite Durable Object backups retain the preceding 30 days.
 // The extra minute keeps the receipt outside the boundary's clock precision.
