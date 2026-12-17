@@ -1,7 +1,7 @@
 import { AdapterRetirement, type AdapterDataScope } from "../../shared/src/retirement";
 import { AdapterPeerRetirement } from "../../shared/src/peer-retirement";
 import type { InstallationDeletionRequest } from "../../../../packages/gsv/src/services/lifecycle.js";
-import type { InstallationDirectoryService } from "../../../../packages/gsv/src/services/directory.js";
+import type { DeploymentFreezeService, InstallationDirectoryService } from "../../../../packages/gsv/src/services/directory.js";
 import type { ManagedSlackWorkspace } from "./managed-workspace";
 import type { ManagedSlackPairing } from "./managed-pairing";
 import { DurableObject } from "cloudflare:workers";
@@ -105,7 +105,7 @@ export interface ManagedSlackPeerEnv extends ManagedSlackPairingEnv {
   GATEWAY: Fetcher & AdapterGatewayBinding & ManagedSlackPairingEnv["GATEWAY"];
   MANAGED_SLACK_WORKSPACE: DurableObjectNamespace<ManagedSlackWorkspace>;
   MANAGED_SLACK_PAIRING: DurableObjectNamespace<ManagedSlackPairing>;
-  ACCOUNTS: InstallationDirectoryService;
+  ACCOUNTS: InstallationDirectoryService & DeploymentFreezeService;
 }
 
 export type ManagedSlackAcceptedEvent = {
