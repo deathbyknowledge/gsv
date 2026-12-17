@@ -35,18 +35,20 @@ function makeEnv(overrides: Partial<ManagedTelegramHttpEnv> = {}) {
   const handleWebhook = vi.fn(async () => ({ ok: true as const }));
   const idFromName = vi.fn((name: string) => ({ name }));
   const get = vi.fn(() => ({ handleWebhook }));
+  const deploymentFrozen = vi.fn(async () => false);
     // SAFETY: this test fake implements the only namespace operations used by the handler.
     const env: ManagedTelegramHttpEnv = {
     MANAGED_TELEGRAM_PEER: {
       idFromName,
       get,
     } as Pick<DurableObjectNamespace, "idFromName" | "get">,
+    ACCOUNTS: { deploymentFrozen },
     TELEGRAM_BOT_TOKEN: "token",
     TELEGRAM_BOT_USERNAME: "official_gsv_bot",
     TELEGRAM_WEBHOOK_SECRET: SECRET,
     ...overrides,
   };
-  return { env, handleWebhook, idFromName, get };
+  return { env, handleWebhook, idFromName, get, deploymentFrozen };
 }
 
 function webhookRequest(
@@ -162,6 +164,23 @@ describe("managed Telegram HTTP boundary", () => {
       ok: false,
       error: "Telegram update could not be accepted",
     });
+  });
+
+  it("asks Telegram to send an authenticated update again while the deployment is frozen", async () => {
+    const { env, get, deploymentFrozen } = makeEnv();
+    deploymentFrozen.mockResolvedValue(true);
+    const request = webhookRequest(JSON.stringify(telegramUpdate()));
+    const getReader = vi.spyOn(request.body!, "getReader");
+
+    const response = await handleManagedTelegramRequest(request, env);
+    expect(response.status).toBe(503);
+    expect(response.headers.get("retry-after")).toBe("600");
+    expect(getReader).not.toHaveBeenCalled();
+    expect(get).not.toHaveBeenCalled();
+
+    const forged = await handleManagedTelegramRequest(webhookRequest("{}", "wrong-secret-value"), env);
+    expect(forged.status).toBe(403);
+    expect(deploymentFrozen).toHaveBeenCalledOnce();
   });
 
   it("exposes only health and the exact webhook route", async () => {
