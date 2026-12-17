@@ -1,10 +1,11 @@
 import type { UsernamePolicyInput, UsernamePolicyLists } from "../username-policy";
 import { adminSignupPage } from "./signup-page";
+import { adminFreezePage } from "./freeze-page";
 import { exceptionDiagnostics } from "@humansandmachines/gsv/telemetry";
 import type { AdminInstallation, AdminInstallationList, AdminInstallationListQuery, AdminInstallationSummary } from "../administration";
-import { hasExpectedOrigin, json, noStoreHeaders, readRequestBody, requireString } from "../http";
+import { hasExpectedOrigin, json, noStoreHeaders, readJsonObject, readRequestBody, requireString } from "../http";
 import { AdminForbiddenError, type InstallationAdminAccess } from "./access";
-import { InstallationAdminApi, readConfirmedAction, readInstallationListQuery, UnconfirmedActionError } from "./api";
+import { InstallationAdminApi, readConfirmedAction, readInstallationListQuery, readOperatorReason, UnconfirmedActionError } from "./api";
 import { adminInstallationPage, adminInstallationsPage, adminNewInstallationPage, type InstallationAdminPresentation, type LifecycleRetry, type ShipView } from "./installations-page";
 import { adminAuditPage } from "./audit-page";
 import type { AdminAuditRecorder, OperatorAuditResult, ShipInsight } from "./insight";
@@ -20,6 +21,8 @@ type AdminCreateFormInput = { operationId: string; handle: string };
 type AdminService<Detail extends AdminInstallation, Summary extends AdminInstallationSummary> = {
   getUsernamePolicy(): Promise<UsernamePolicyLists>;
   setUsernamePolicy(value: UsernamePolicyInput): Promise<void>;
+  deploymentFrozenAt(): Promise<number | null>;
+  setDeploymentFrozen(frozen: boolean): Promise<void>;
   listInstallations(input: AdminInstallationListQuery): Promise<Omit<AdminInstallationList, "installations"> & { installations: Summary[] }>;
   getInstallation(installationId: string): Promise<Detail | null>;
   create(input: AdminCreateFormInput): Promise<IssuedAdminInstallation & { installation: Detail }>;
@@ -97,6 +100,26 @@ export class InstallationAdminHttp<
         usernamePolicyInput = input;
         await this.audited(request, { name: "signup.username-policy.update" }, () => this.service.setUsernamePolicy(input));
         return adminRedirect("/admin/signup?saved=1");
+      }
+      if (url.pathname === "/admin/freeze" && (request.method === "GET" || head)) {
+        return adminFreezePage({ frozenAt: await this.service.deploymentFrozenAt(), head, navigation: this.presentation.navigation });
+      }
+      if (url.pathname === "/admin/freeze" && request.method === "POST") {
+        requireAdminMutationOrigin(request, this.origin);
+        const form = await readAdminForm(request);
+        const action = form.get("action");
+        if (action !== "freeze" && action !== "thaw") throw new Error("request action is invalid");
+        if (form.get("confirm")?.trim().toLowerCase() !== action) throw new UnconfirmedActionError(`Type ${action} to confirm`);
+        await this.switchFreeze(request, action === "freeze", readOperatorReason(form.get("reason")));
+        return adminRedirect("/admin/freeze");
+      }
+      if (url.pathname === "/admin/api/freeze" && request.method === "GET") return json(await this.freezeStatus());
+      if (url.pathname === "/admin/api/freeze" && request.method === "POST") {
+        requireAdminMutationOrigin(request, this.origin);
+        const { frozen, reason } = await readJsonObject(request);
+        if (typeof frozen !== "boolean") throw new Error("request frozen must be true or false");
+        await this.switchFreeze(request, frozen, readOperatorReason(reason));
+        return json(await this.freezeStatus());
       }
       if (url.pathname === "/admin/installations/new" && (request.method === "GET" || head)) {
         return adminNewInstallationPage(undefined, head, 200, undefined, this.presentation.navigation);
@@ -177,6 +200,17 @@ export class InstallationAdminHttp<
       }
       return adminErrorPage(failure.message, failure.status, head, this.presentation.navigation);
     }
+  }
+
+  /** Freezes or thaws the whole deployment for a move, under its audit row. */
+  private async switchFreeze(request: Request, frozen: boolean, reason: string | null): Promise<void> {
+    await this.audited(request, { name: frozen ? "deployment.freeze" : "deployment.thaw", reason: reason?.trim() || null },
+      () => this.service.setDeploymentFrozen(frozen));
+  }
+
+  private async freezeStatus(): Promise<{ frozen: boolean; frozenAt: number | null }> {
+    const frozenAt = await this.service.deploymentFrozenAt();
+    return { frozen: frozenAt !== null, frozenAt };
   }
 
   /** Runs an admitted operator mutation under its audit row. */

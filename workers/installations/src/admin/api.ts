@@ -123,7 +123,7 @@ export function readConfirmedAction(values: { operationId?: JsonValue; confirmHa
   return { input: { operationId, confirmHandle }, reason };
 }
 
-function readOperatorReason(value: JsonValue | undefined): string | null {
+export function readOperatorReason(value: JsonValue | undefined): string | null {
   const reason = operatorReasonSchema.safeParse(value);
   if (!reason.success) throw new Error("request reason is invalid");
   return reason.data ?? null;
