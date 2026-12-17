@@ -187,6 +187,19 @@ describe("managed mail email handler", () => {
     expect(incoming.reject).toHaveBeenCalledWith("Mailbox unavailable");
   });
 
+  it("refuses mail for now while its Ship is moving, so the sender sends it again later", async () => {
+    const incoming = message(encoder.encode("Subject: hello\r\n\r\nbody"));
+    const fixture = environment({ directoryResult: {
+      found: true, state: "frozen", installationId: "installation_hank", handle: "hank", canonicalOrigin: "https://hank.gsv.space",
+    } });
+
+    await expect(handleIncomingMail(incoming.value, fixture.env)).rejects.toThrow("Mailbox is moving");
+
+    expect(fixture.getByName).not.toHaveBeenCalled();
+    expect(incoming.cancelled).toHaveBeenCalledOnce();
+    expect(incoming.reject).not.toHaveBeenCalled();
+  });
+
   it("rejects an oversized message before address resolution", async () => {
     const incoming = message(new Uint8Array([1]));
     Object.defineProperty(incoming.value, "rawSize", {
