@@ -25,7 +25,7 @@ export type InstallationIdentity = {
 };
 
 export type InstallationDirectoryResult =
-  | ({ found: true; state: InstallationState; ownerSetupRecovery?: true } & InstallationIdentity)
+  | ({ found: true; state: InstallationDirectoryState; ownerSetupRecovery?: true } & InstallationIdentity)
   | { found: false };
 
 /** Resolves public routing metadata to an immutable installation identity. */

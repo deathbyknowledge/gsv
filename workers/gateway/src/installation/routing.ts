@@ -1,9 +1,6 @@
 import { env } from "cloudflare:workers";
-import type {
-  InstallationDirectoryResult,
-  ManagedInstallationState,
-} from "@humansandmachines/gsv/protocol";
-import type { InstallationDirectoryService } from "@humansandmachines/gsv/services/directory";
+import type { InstallationDirectoryResult } from "@humansandmachines/gsv/protocol";
+import type { InstallationDirectoryService, InstallationDirectoryState } from "@humansandmachines/gsv/services/directory";
 import { exceptionDiagnostics } from "@humansandmachines/gsv/telemetry";
 import type { Kernel } from "../kernel/do";
 import {
@@ -291,7 +288,7 @@ function routeFor(result: InstallationDirectoryResult, allowProvisioning: boolea
 }
 
 export function isRoutableManagedInstallationState(
-  state: ManagedInstallationState,
+  state: InstallationDirectoryState,
   allowProvisioning: boolean,
 ): boolean {
   return state === "active" || (allowProvisioning && state === "provisioning");
