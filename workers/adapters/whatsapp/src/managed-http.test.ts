@@ -51,12 +51,14 @@ function makeEnv(overrides: Partial<ManagedWhatsAppHttpEnv> = {}, alias: string 
   const aliasedAddress = vi.fn(async () => alias);
   const idFromName = vi.fn((name: string) => ({ name }));
   const get = vi.fn(() => ({ handleWebhook, aliasedAddress }));
+  const deploymentFrozen = vi.fn(async () => false);
   // SAFETY: this test fake implements the only namespace operations used by the handler.
   const env: ManagedWhatsAppHttpEnv = {
     MANAGED_WHATSAPP_PEER: {
       idFromName,
       get,
     } as Pick<DurableObjectNamespace, "idFromName" | "get">,
+    ACCOUNTS: { deploymentFrozen },
     WHATSAPP_ACCESS_TOKEN: "token",
     WHATSAPP_APP_SECRET: APP_SECRET,
     WHATSAPP_VERIFY_TOKEN: VERIFY_TOKEN,
@@ -66,7 +68,7 @@ function makeEnv(overrides: Partial<ManagedWhatsAppHttpEnv> = {}, alias: string 
     WHATSAPP_DISPLAY_NUMBER: "+34600000000",
     ...overrides,
   };
-  return { env, handleWebhook, aliasedAddress, idFromName, get };
+  return { env, handleWebhook, aliasedAddress, idFromName, get, deploymentFrozen };
 }
 
 async function sign(body: string, secret = APP_SECRET): Promise<string> {
@@ -232,6 +234,20 @@ describe("managed WhatsApp HTTP boundary", () => {
       ok: false,
       error: "WhatsApp notification could not be accepted",
     });
+  });
+
+  it("asks Meta to send an authenticated notification again while the deployment is frozen", async () => {
+    const { env, get, deploymentFrozen } = makeEnv();
+    deploymentFrozen.mockResolvedValue(true);
+    const body = JSON.stringify(notification());
+    const response = await handleManagedWhatsAppRequest(await webhookRequest(body), env);
+    expect(response.status).toBe(503);
+    expect(response.headers.get("retry-after")).toBe("600");
+    expect(get).not.toHaveBeenCalled();
+
+    const forged = await handleManagedWhatsAppRequest(await webhookRequest(body.replace("hello", "hullo"), { signature: await sign(body) }), env);
+    expect(forged.status).toBe(403);
+    expect(deploymentFrozen).toHaveBeenCalledOnce();
   });
 
   it("exposes only health and the exact webhook route", async () => {
