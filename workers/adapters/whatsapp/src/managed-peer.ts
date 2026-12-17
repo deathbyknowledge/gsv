@@ -7,7 +7,7 @@ import {
 } from "../../shared/src/retirement";
 import { AdapterPeerRetirement } from "../../shared/src/peer-retirement";
 import type { InstallationDeletionRequest } from "../../../../packages/gsv/src/services/lifecycle.js";
-import type { InstallationDirectoryService } from "../../../../packages/gsv/src/services/directory.js";
+import type { DeploymentFreezeService, InstallationDirectoryService } from "../../../../packages/gsv/src/services/directory.js";
 import type { ManagedWhatsAppPairing } from "./managed-pairing";
 import { DurableObject } from "cloudflare:workers";
 import {
@@ -139,7 +139,7 @@ export interface ManagedWhatsAppPeerEnv extends ManagedWhatsAppPairingEnv, Manag
   WHATSAPP_SUPPORTED_COUNTRIES?: string;
   GATEWAY: Fetcher & AdapterGatewayBinding & ManagedWhatsAppPairingEnv["GATEWAY"];
   MANAGED_WHATSAPP_PAIRING: DurableObjectNamespace<ManagedWhatsAppPairing>;
-  ACCOUNTS: InstallationDirectoryService;
+  ACCOUNTS: InstallationDirectoryService & DeploymentFreezeService;
   WHATSAPP_ACCESS_TOKEN?: string;
   WHATSAPP_PHONE_NUMBER_ID?: string;
   WHATSAPP_API?: Fetcher;
