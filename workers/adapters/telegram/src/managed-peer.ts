@@ -1,7 +1,7 @@
 import { AdapterRetirement, type AdapterDataScope } from "../../shared/src/retirement";
 import { AdapterPeerRetirement } from "../../shared/src/peer-retirement";
 import type { InstallationDeletionRequest } from "../../../../packages/gsv/src/services/lifecycle.js";
-import type { InstallationDirectoryService } from "../../../../packages/gsv/src/services/directory.js";
+import type { DeploymentFreezeService, InstallationDirectoryService } from "../../../../packages/gsv/src/services/directory.js";
 import type { ManagedTelegramPairing } from "./managed-pairing";
 import { DurableObject } from "cloudflare:workers";
 import {
@@ -108,7 +108,7 @@ import {
 export interface ManagedTelegramPeerEnv extends ManagedTelegramPairingEnv {
   GATEWAY: Fetcher & AdapterGatewayBinding & ManagedTelegramPairingEnv["GATEWAY"];
   MANAGED_TELEGRAM_PAIRING: DurableObjectNamespace<ManagedTelegramPairing>;
-  ACCOUNTS: InstallationDirectoryService;
+  ACCOUNTS: InstallationDirectoryService & DeploymentFreezeService;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_API?: Fetcher;
   /** Where someone without a Ship creates one; unlinked senders are pointed there. */
