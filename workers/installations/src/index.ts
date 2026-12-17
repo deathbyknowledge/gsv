@@ -1,7 +1,7 @@
 import type { TelemetryEnvironment } from "@humansandmachines/gsv/telemetry";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { configuredDomainAliases, configuredOriginAliases } from "@humansandmachines/gsv/services/deployment";
-import type { InstallationDirectoryResult, InstallationDirectoryService } from "@humansandmachines/gsv/services/directory";
+import type { DeploymentFreezeService, InstallationDirectoryResult, InstallationDirectoryService } from "@humansandmachines/gsv/services/directory";
 import type {
   AuthorizeInstallationOnboardingInput,
   CompleteInstallationOnboardingInput,
@@ -29,7 +29,7 @@ import { RequestReports } from "./request-reports";
 export { RequestReportsEntrypoint } from "./request-reports";
 
 export default class InstallationService extends WorkerEntrypoint<Env & InstallationOwnerEnvironment & DeletionResourceEnvironment & TelemetryEnvironment & OperatorEnvironment>
-  implements InstallationDirectoryService, InstallationOnboardingService {
+  implements InstallationDirectoryService, DeploymentFreezeService, InstallationOnboardingService {
   async scheduled(): Promise<void> {
     await cleanExpiredOwnerAuthentication(this.env);
     await createAccountsDeletionRuntime(this.env.INSTALLATIONS_DB, configuredDeletionEnvironment(this.env.INSTALLATIONS_DB, this.env)).resumePending();
@@ -75,6 +75,10 @@ export default class InstallationService extends WorkerEntrypoint<Env & Installa
 
   async resolveInstallation(installationId: string): Promise<InstallationDirectoryResult> {
     return this.accounts().resolveInstallation(installationId);
+  }
+
+  async deploymentFrozen(): Promise<boolean> {
+    return await this.accounts().deploymentFrozen();
   }
 
   async authorizeInstallationOnboarding(input: AuthorizeInstallationOnboardingInput): Promise<InstallationOnboardingAuthorization> {
