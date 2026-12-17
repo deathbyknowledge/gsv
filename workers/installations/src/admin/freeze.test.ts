@@ -24,7 +24,7 @@ function form(values: Record<string, string>): Request {
   return new Request(`${origin}/admin/freeze`, { method: "POST", headers: { origin }, body: new URLSearchParams(values) });
 }
 
-function api(body?: unknown, requestOrigin = origin): Request {
+function api(body?: Record<string, string | boolean>, requestOrigin = origin): Request {
   return body === undefined
     ? new Request(`${origin}/admin/api/freeze`)
     : new Request(`${origin}/admin/api/freeze`, {

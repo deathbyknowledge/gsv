@@ -2,6 +2,7 @@ import type { UsernamePolicyInput, UsernamePolicyLists } from "../username-polic
 import { adminSignupPage } from "./signup-page";
 import { adminFreezePage } from "./freeze-page";
 import { exceptionDiagnostics } from "@humansandmachines/gsv/telemetry";
+import { z } from "zod";
 import type { AdminInstallation, AdminInstallationList, AdminInstallationListQuery, AdminInstallationSummary } from "../administration";
 import { hasExpectedOrigin, json, noStoreHeaders, readJsonObject, readRequestBody, requireString } from "../http";
 import { AdminForbiddenError, type InstallationAdminAccess } from "./access";
@@ -16,6 +17,8 @@ import type { AccountsDeletionRuntime } from "../deletion-runtime";
 import type { RequestReports } from "../request-reports";
 import { RequestReportsHttp } from "./reports-http";
 import { runTakedownAction, type ShipTakedowns } from "./takedowns";
+
+const freezeRequestSchema = z.object({ frozen: z.boolean(), reason: z.string().max(500).nullish() });
 
 type AdminCreateFormInput = { operationId: string; handle: string };
 type AdminService<Detail extends AdminInstallation, Summary extends AdminInstallationSummary> = {
@@ -116,9 +119,9 @@ export class InstallationAdminHttp<
       if (url.pathname === "/admin/api/freeze" && request.method === "GET") return json(await this.freezeStatus());
       if (url.pathname === "/admin/api/freeze" && request.method === "POST") {
         requireAdminMutationOrigin(request, this.origin);
-        const { frozen, reason } = await readJsonObject(request);
-        if (typeof frozen !== "boolean") throw new Error("request frozen must be true or false");
-        await this.switchFreeze(request, frozen, readOperatorReason(reason));
+        const input = freezeRequestSchema.safeParse(await readJsonObject(request));
+        if (!input.success) throw new Error("request needs frozen as true or false, and a reason of up to 500 characters");
+        await this.switchFreeze(request, input.data.frozen, input.data.reason ?? null);
         return json(await this.freezeStatus());
       }
       if (url.pathname === "/admin/installations/new" && (request.method === "GET" || head)) {
