@@ -29,6 +29,7 @@ export function adminPageResponse(input: {
         ${navLink("/admin/reports", "Reports", input.section === "reports")}
         ${(input.navigation ?? []).map((item) => navLink(item.href, item.label, input.section === item.section)).join("")}
         ${navLink("/admin/signup", "Signup", input.section === "signup")}
+        ${navLink("/admin/freeze", "Freeze", input.section === "freeze")}
         ${navLink("/admin/audit", "Audit", input.section === "audit")}
       </nav>
       <small>private operator surface</small>
