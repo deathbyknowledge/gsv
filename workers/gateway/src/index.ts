@@ -41,6 +41,7 @@ import { isWebSocketRequest } from "./shared/utils";
 import {
   forgetInstallationRoute,
   getKernelByInstallationId,
+  InstallationMoving,
   InstallationRouteUnavailable,
   resolveInstallationRoute,
 } from "./installation/routing";
@@ -108,6 +109,7 @@ export default {
         cached: publicRead,
       });
     } catch (error) {
+      if (error instanceof InstallationMoving) return shipMovingResponse(request);
       if (!(error instanceof InstallationRouteUnavailable)) throw error;
       return new Response(error.message, { status: 503, headers: { "retry-after": "5", "cache-control": "no-store" } });
     }
@@ -223,6 +225,36 @@ export default {
     return new Response("Not Found", { status: 404 });
   },
 } satisfies ExportedHandler<GatewayEnv>;
+
+const SHIP_MOVING_PAGE = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Ship is moving</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 16px/1.5 system-ui, sans-serif; color: #1c1c1c; background: #f7f6f3; }
+  main { padding: 2rem; text-align: center; }
+  h1 { margin: 0 0 0.5rem; font-size: 1.5rem; font-weight: 600; }
+  p { margin: 0; color: #5c5c5c; }
+  @media (prefers-color-scheme: dark) { body { color: #ededed; background: #161616; } p { color: #a3a3a3; } }
+</style>
+</head>
+<body><main><h1>Your Ship is moving</h1><p>It will be back here soon.</p></main></body>
+</html>
+`;
+
+/** A frozen Ship's host answers every request "try later": a page for a browser, the plain reason for anything else. */
+function shipMovingResponse(request: Request): Response {
+  const headers = { "retry-after": "300", "cache-control": "no-store" };
+  const page = (request.method === "GET" || request.method === "HEAD")
+    && (request.headers.get("accept") ?? "").includes("text/html");
+  if (!page) return new Response("Your Ship is moving", { status: 503, headers });
+  return new Response(request.method === "HEAD" ? null : SHIP_MOVING_PAGE, {
+    status: 503,
+    headers: { ...headers, "content-type": "text/html; charset=utf-8" },
+  });
+}
 
 function withPublicDeploymentConfig(response: Response, env: GatewayEnv): Response {
   if (!response.headers.get("content-type")?.includes("text/html")) return response;

@@ -157,6 +157,14 @@ export class InstallationRouteUnavailable extends Error {
   }
 }
 
+/** Accounts answers that the deployment is frozen while its Ships move; nothing reaches a Kernel. */
+export class InstallationMoving extends Error {
+  constructor() {
+    super("Your Ship is moving");
+    this.name = "InstallationMoving";
+  }
+}
+
 type RememberedRoute = { route: InstallationRoute; confirmedAt: number };
 type HostnameRoutes = {
   remembered: Map<string, RememberedRoute>;
@@ -215,6 +223,7 @@ export async function resolveInstallationRoute(
   } finally {
     clearTimeout(timer);
   }
+  if (result.found && result.state === "frozen") throw new InstallationMoving();
   return routeFor(result, options.allowProvisioning ?? false);
 }
 
