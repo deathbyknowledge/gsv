@@ -1,3 +1,5 @@
+import type { DeploymentFreezeService } from "../../../../packages/gsv/src/services/directory.js";
+import { frozenWebhookResponse } from "../../shared/src/deployment-freeze";
 import {
   managedTelegramConfigured,
   validManagedTelegramWebhookSecret,
@@ -13,6 +15,7 @@ type ManagedTelegramPeerStub = DurableObjectStub & {
 
 export type ManagedTelegramHttpEnv = {
   MANAGED_TELEGRAM_PEER: Pick<DurableObjectNamespace, "idFromName" | "get">;
+  ACCOUNTS: DeploymentFreezeService;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_BOT_USERNAME?: string;
   TELEGRAM_WEBHOOK_SECRET?: string;
@@ -45,6 +48,11 @@ export async function handleManagedTelegramRequest(
   if (!constantTimeEqual(presented, webhookSecret)) {
     await request.body?.cancel("Forbidden").catch(() => undefined);
     return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
+  }
+  const frozen = await frozenWebhookResponse(env.ACCOUNTS);
+  if (frozen) {
+    await request.body?.cancel("Ship is moving").catch(() => undefined);
+    return frozen;
   }
 
   let payload: unknown;

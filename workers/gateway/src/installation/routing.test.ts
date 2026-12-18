@@ -217,6 +217,20 @@ describe("remembered hostname routes", () => {
     expect(resolveHostname).toHaveBeenCalledTimes(2);
   });
 
+  it("shows that a frozen Ship is moving, asking Accounts again on every request", async () => {
+    const resolveHostname = directory(async () => ({ ...ACTIVE, state: "frozen" }));
+    const page = await gateway.fetch(new Request("https://routes.example/chat", { headers: { accept: "text/html" } }), env);
+    expect(page.status).toBe(503);
+    expect(page.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(page.headers.get("retry-after")).toBe("300");
+    expect(await page.text()).toContain("<h1>Your Ship is moving</h1>");
+    const connection = await gateway.fetch(new Request("https://routes.example/ws", { headers: { upgrade: "websocket" } }), env);
+    expect(connection.status).toBe(503);
+    expect(await connection.text()).toBe("Your Ship is moving");
+    expect(await metadata()).toBe(503);
+    expect(resolveHostname).toHaveBeenCalledTimes(3);
+  });
+
   it("asks Accounts for every connection, and forgets a route Accounts no longer gives", async () => {
     let answer = ACTIVE;
     const resolveHostname = directory(async () => answer);

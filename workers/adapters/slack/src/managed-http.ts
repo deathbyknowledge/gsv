@@ -1,3 +1,5 @@
+import type { DeploymentFreezeService } from "../../../../packages/gsv/src/services/directory.js";
+import { frozenWebhookResponse } from "../../shared/src/deployment-freeze";
 import {
   exchangeSlackOAuthCode,
   workspaceAccountId,
@@ -37,6 +39,7 @@ type ManagedPeerStub = DurableObjectStub & {
 };
 
 export type ManagedSlackHttpEnv = {
+  ACCOUNTS: DeploymentFreezeService;
   MANAGED_SLACK_WORKSPACE: Pick<DurableObjectNamespace, "idFromName" | "get">;
   MANAGED_SLACK_PEER: Pick<DurableObjectNamespace, "idFromName" | "get">;
   SLACK_CLIENT_ID?: string;
@@ -231,6 +234,8 @@ async function receiveSlackEvent(
   if (challenge) {
     return Response.json({ challenge }, { headers: { "Cache-Control": "no-store" } });
   }
+  const frozen = await frozenWebhookResponse(env.ACCOUNTS);
+  if (frozen) return frozen;
   const callback = parseSlackEventCallback(payload);
   if (!callback) return slackError(400);
 
@@ -304,6 +309,8 @@ async function receiveSlackInteraction(
   if (!await verifySlackSignature(request.headers, raw, config.signingSecret)) {
     return slackError(403);
   }
+  const frozen = await frozenWebhookResponse(env.ACCOUNTS);
+  if (frozen) return frozen;
   const params = new URLSearchParams(raw);
   const payloadValues = params.getAll("payload");
   if (payloadValues.length !== 1) return slackError(400);

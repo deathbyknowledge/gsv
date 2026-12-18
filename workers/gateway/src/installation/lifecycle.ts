@@ -155,6 +155,7 @@ async function lookupManagedWorkGate(
   if (result.state === "provisioning") {
     return { allowed: false, code: 503, message: "Finish setting up your Ship", details: setupRecoveryDetails(bindings, result) };
   }
+  if (result.state === "frozen") return { allowed: false, code: 503, message: "Your Ship is moving" };
   return result.state === "restricted"
     ? { allowed: false, code: 423, message: "Managed installation is suspended" }
     : UNAVAILABLE;

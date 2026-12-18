@@ -52,6 +52,32 @@ type InstallationRow = {
   reservation_expires_at: number | null;
 };
 
+/** Read with each directory row, so a frozen deployment costs no extra query. */
+const FROZEN_AT_COLUMN = "(SELECT frozen_at FROM deployment_freeze WHERE id = 1) AS frozen_at";
+/** The states a deployment freeze answers `frozen` for: those that admit any work. */
+const FROZEN_STATES: ReadonlySet<InstallationState> = new Set(["active", "provisioning"]);
+
+type DirectoryRow = {
+  id: string;
+  handle: string;
+  canonical_origin: string;
+  state: InstallationState;
+  owner_setup_recovery: number;
+  frozen_at: number | null;
+};
+
+function directoryResult(row: DirectoryRow): InstallationDirectoryResult {
+  const result: InstallationDirectoryResult = {
+    found: true,
+    installationId: row.id,
+    handle: row.handle,
+    canonicalOrigin: row.canonical_origin,
+    state: row.frozen_at !== null && FROZEN_STATES.has(row.state) ? "frozen" : row.state,
+  };
+  if (row.owner_setup_recovery) result.ownerSetupRecovery = true;
+  return result;
+}
+
 export class AccountStore {
   constructor(
     private readonly db: D1Database,
@@ -482,32 +508,18 @@ export class AccountStore {
       }
     }
     if (!row) return { found: false };
-    const result: InstallationDirectoryResult = {
-      found: true,
-      installationId: row.id,
-      handle: row.handle,
-      canonicalOrigin: row.canonical_origin,
-      state: row.state,
-    };
-    if (row.owner_setup_recovery) result.ownerSetupRecovery = true;
-    return result;
+    return directoryResult(row);
   }
 
   private hostnameRow(hostname: string) {
     return this.db.prepare(
       `SELECT i.id, i.handle, i.canonical_origin, i.state,
-         i.owner_setup AS owner_setup_recovery
+         i.owner_setup AS owner_setup_recovery, ${FROZEN_AT_COLUMN}
        FROM hostnames h
        JOIN installations i ON i.id = h.installation_id
        WHERE h.normalized_hostname = ? AND h.state != 'retired'
        LIMIT 1`,
-    ).bind(hostname).first<{
-      id: string;
-      handle: string;
-      canonical_origin: string;
-      state: InstallationState;
-      owner_setup_recovery: number;
-    }>();
+    ).bind(hostname).first<DirectoryRow>();
   }
 
   async resolveInstallation(
@@ -522,31 +534,35 @@ export class AccountStore {
 
     const row = await this.db.prepare(
       `SELECT i.id, i.handle, i.canonical_origin, i.state,
-         i.owner_setup AS owner_setup_recovery
+         i.owner_setup AS owner_setup_recovery, ${FROZEN_AT_COLUMN}
        FROM installations i
        WHERE i.id = ?
        LIMIT 1`,
-    ).bind(installationId).first<{
-      id: string;
-      handle: string;
-      canonical_origin: string;
-      state: InstallationState;
-      owner_setup_recovery: number;
-    }>();
+    ).bind(installationId).first<DirectoryRow>();
     if (!row) {
       const retired = await this.db.prepare("SELECT installation_id FROM installation_account_deletions WHERE installation_id = ?")
         .bind(installationId).first<{ installation_id: string }>();
       return retired ? { found: true, installationId, handle: "deleted", canonicalOrigin: "https://deleted.invalid", state: "deleted" } : { found: false };
     }
-    const result: InstallationDirectoryResult = {
-      found: true,
-      installationId: row.id,
-      handle: row.handle,
-      canonicalOrigin: row.canonical_origin,
-      state: row.state,
-    };
-    if (row.owner_setup_recovery) result.ownerSetupRecovery = true;
-    return result;
+    return directoryResult(row);
+  }
+
+  /** Whether the deployment is frozen for a move. */
+  async deploymentFrozen(): Promise<boolean> {
+    return await this.deploymentFrozenAt() !== null;
+  }
+
+  /** When the deployment was frozen, or null while it is not. */
+  async deploymentFrozenAt(): Promise<number | null> {
+    const row = await this.db.prepare("SELECT frozen_at FROM deployment_freeze WHERE id = 1").first<{ frozen_at: number }>();
+    return row?.frozen_at ?? null;
+  }
+
+  /** Freezes or thaws the whole deployment; repeating either changes nothing. */
+  async setDeploymentFrozen(frozen: boolean): Promise<void> {
+    await (frozen
+      ? this.db.prepare("INSERT INTO deployment_freeze (id, frozen_at) VALUES (1, ?) ON CONFLICT(id) DO NOTHING").bind(Date.now())
+      : this.db.prepare("DELETE FROM deployment_freeze WHERE id = 1")).run();
   }
 
   async getPrincipal(principalIdValue: string): Promise<PrincipalRecord | null> {

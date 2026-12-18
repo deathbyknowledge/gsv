@@ -88,6 +88,15 @@ export class InstallationAdminService extends InstallationAdminStore {
     return new UsernamePolicy(this.database).replace(value);
   }
 
+  /** When the deployment was frozen for a move, or null while it runs. */
+  deploymentFrozenAt(): Promise<number | null> {
+    return this.accounts.deploymentFrozenAt();
+  }
+
+  setDeploymentFrozen(frozen: boolean): Promise<void> {
+    return this.accounts.setDeploymentFrozen(frozen);
+  }
+
   async reserve(input: { operationId: string; handle: string }) {
     await this.ensureRegistryPrincipal();
     return this.accounts.reserveInstallation({

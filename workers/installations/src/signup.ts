@@ -46,6 +46,8 @@ export class InstallationSignup {
     const principalId = parseOpaqueId(principalIdValue, "principalId");
     const principal = await this.accounts.getPrincipal(principalId);
     if (!principal || principal.state !== "active" || principal.emailVerifiedAt === null) throw new Error("Verified owner is required");
+    // A Ship set up while the deployment is frozen for a move would be left behind by it.
+    if (await this.accounts.deploymentFrozen()) throw new Error("Registration is briefly paused. Try again soon.");
     const existing = await this.accounts.getReservationByOperation(operationId);
     if (!existing && !this.enabled) throw new Error("Registration is currently closed.");
     if (!existing && !this.allowsEmail(principal.email)) throw new OwnerAuthError("email_restricted");

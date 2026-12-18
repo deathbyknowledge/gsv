@@ -43,6 +43,9 @@ export async function resolveMailRecipient(
   if (!HANDLE_PATTERN.test(handle)) return null;
 
   const result = await accounts.resolveHostname(`${handle}.${webBaseDomain}`);
+  // Thrown, not rejected: Email Routing then answers the sender with a temporary
+  // failure, and the sender's retries reach the Ship once it has moved.
+  if (result.found && result.state === "frozen") throw new Error("Mailbox is moving; try again later");
   if (!result.found || result.state !== "active") return null;
   if (result.handle !== handle) {
     throw new Error("Accounts returned a mismatched mail installation");

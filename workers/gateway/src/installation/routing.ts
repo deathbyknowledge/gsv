@@ -1,9 +1,6 @@
 import { env } from "cloudflare:workers";
-import type {
-  InstallationDirectoryResult,
-  ManagedInstallationState,
-} from "@humansandmachines/gsv/protocol";
-import type { InstallationDirectoryService } from "@humansandmachines/gsv/services/directory";
+import type { InstallationDirectoryResult } from "@humansandmachines/gsv/protocol";
+import type { InstallationDirectoryService, InstallationDirectoryState } from "@humansandmachines/gsv/services/directory";
 import { exceptionDiagnostics } from "@humansandmachines/gsv/telemetry";
 import type { Kernel } from "../kernel/do";
 import {
@@ -160,6 +157,14 @@ export class InstallationRouteUnavailable extends Error {
   }
 }
 
+/** Accounts answers that the deployment is frozen while its Ships move; nothing reaches a Kernel. */
+export class InstallationMoving extends Error {
+  constructor() {
+    super("Your Ship is moving");
+    this.name = "InstallationMoving";
+  }
+}
+
 type RememberedRoute = { route: InstallationRoute; confirmedAt: number };
 type HostnameRoutes = {
   remembered: Map<string, RememberedRoute>;
@@ -218,6 +223,7 @@ export async function resolveInstallationRoute(
   } finally {
     clearTimeout(timer);
   }
+  if (result.found && result.state === "frozen") throw new InstallationMoving();
   return routeFor(result, options.allowProvisioning ?? false);
 }
 
@@ -291,7 +297,7 @@ function routeFor(result: InstallationDirectoryResult, allowProvisioning: boolea
 }
 
 export function isRoutableManagedInstallationState(
-  state: ManagedInstallationState,
+  state: InstallationDirectoryState,
   allowProvisioning: boolean,
 ): boolean {
   return state === "active" || (allowProvisioning && state === "provisioning");

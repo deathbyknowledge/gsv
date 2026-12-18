@@ -78,6 +78,12 @@ describe("managed installation lifecycle", () => {
     });
   });
 
+  it("refuses work while the deployment is frozen, saying the Ship is moving", async () => {
+    await expect(managedInstallationWorkGate({ INSTALLATION_DIRECTORY: directory({ found: true, installationId: "inst_moving",
+      handle: "moving", canonicalOrigin: "https://moving.gsv.space", state: "frozen" }) }, "inst_moving"))
+      .resolves.toEqual({ allowed: false, code: 503, message: "Your Ship is moving" });
+  });
+
   it("fails closed when Accounts cannot resolve the exact installation", async () => {
     await expect(managedInstallationWorkGate(
       { INSTALLATION_DIRECTORY: directory({ found: false }) },

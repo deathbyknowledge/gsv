@@ -1,3 +1,5 @@
+import type { DeploymentFreezeService } from "../../../../packages/gsv/src/services/directory.js";
+import { frozenWebhookResponse } from "../../shared/src/deployment-freeze";
 import {
   managedWhatsAppConfigured,
   validManagedWhatsAppGraphId,
@@ -22,6 +24,7 @@ type ManagedWhatsAppPeerStub = DurableObjectStub & {
 
 export type ManagedWhatsAppHttpEnv = ManagedWhatsAppConfigEnv & {
   MANAGED_WHATSAPP_PEER: Pick<DurableObjectNamespace, "idFromName" | "get">;
+  ACCOUNTS: DeploymentFreezeService;
   WHATSAPP_ALLOWED_ACTOR_IDS?: string;
 };
 
@@ -75,6 +78,8 @@ export async function handleManagedWhatsAppRequest(
   if (!await verifyWhatsAppSignature(signature, raw, appSecret)) {
     return Response.json({ ok: false, error: "Forbidden" }, { status: 403 });
   }
+  const frozen = await frozenWebhookResponse(env.ACCOUNTS);
+  if (frozen) return frozen;
 
   let payload: unknown;
   try {

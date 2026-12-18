@@ -55,6 +55,17 @@ describe("open registration", () => {
     expect(await accounts.getReservationByOperation(operationId)).toBeNull();
   });
 
+  it("pauses registration while the deployment is frozen, without allocating state", async () => {
+    const principalId = await owner(), operationId = `op_${crypto.randomUUID()}`;
+    await accounts.setDeploymentFrozen(true);
+    try {
+      await expect(signup.prepare(operationId, principalId, handle())).rejects.toThrow("Registration is briefly paused");
+    } finally {
+      await accounts.setDeploymentFrozen(false);
+    }
+    expect(await accounts.getReservationByOperation(operationId)).toBeNull();
+  });
+
   it("checks email policy before allocation while preserving already-admitted setups", async () => {
     const principalId = await owner(), operationId = crypto.randomUUID(), name = handle();
     const policy = { allowsEmail: () => false, prepare: vi.fn(async () => {}) };

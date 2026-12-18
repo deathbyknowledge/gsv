@@ -300,6 +300,25 @@ reactivation, a reset and a deletion as product events, so a count of activated
 Ships can leave out the ones that are suspended or gone. A change made before
 your deployment had these events is not reported.
 
+## Freeze every Ship {#freeze-every-ship}
+
+Freezing holds the whole deployment still, for example while you move it. Open
+**Freeze** in administration (`<admin-origin>/admin/freeze`) and type `freeze`
+to confirm. While it lasts:
+
+- every Ship that is active or still being set up says "Your Ship is moving"
+  at its address and takes no new work;
+- runs already under way pause and carry on after the thaw;
+- signup is paused;
+- mail to a Ship is refused for now, so the sender's server tries again later;
+- Telegram, WhatsApp and Slack are asked to send their updates again later.
+
+Type `thaw` on the same page to undo it. Suspended Ships stay suspended
+throughout. The audit log records each switch as
+`deployment.freeze` or `deployment.thaw` with any reason you gave. Scripts can
+read the switch with `GET <admin-origin>/admin/api/freeze` and set it by posting
+`{"frozen": true}` or `{"frozen": false}`, with an optional `reason`.
+
 ## Take down what a Ship publishes {#take-down-what-a-ship-publishes}
 
 When a Ship publishes something that breaks your rules, you can take down just

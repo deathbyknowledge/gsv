@@ -52,7 +52,9 @@ async function makeEnv() {
     is_enterprise_install: false,
     team: { id: "TWORK123", name: "Acme" },
   }));
+  const deploymentFrozen = vi.fn(async () => false);
   const env: ManagedSlackHttpEnv = {
+    ACCOUNTS: { deploymentFrozen },
     MANAGED_SLACK_WORKSPACE: fakeNamespace({
       idFromName: workspaceIdFromName,
       get: workspaceGet,
@@ -70,6 +72,7 @@ async function makeEnv() {
   };
   return {
     env,
+    deploymentFrozen,
     accountId,
     install,
     admitEvent,
@@ -231,6 +234,22 @@ describe("managed Slack HTTP boundary", () => {
         token: "AbCdEfGhIjKlMnOp",
       }),
     }));
+  });
+
+  it("asks Slack to send signed events and interactions again while the deployment is frozen", async () => {
+    const { env, deploymentFrozen, workspaceGet, peerGet } = await makeEnv();
+    deploymentFrozen.mockResolvedValue(true);
+    const event = await handleManagedSlackRequest(await signedEventRequest(eventPayload()), env);
+    expect(event.status).toBe(503);
+    expect(event.headers.get("retry-after")).toBe("600");
+    const interaction = await handleManagedSlackRequest(await signedInteractionRequest(interactionPayload()), env);
+    expect(interaction.status).toBe(503);
+    expect(workspaceGet).not.toHaveBeenCalled();
+    expect(peerGet).not.toHaveBeenCalled();
+
+    const forged = await handleManagedSlackRequest(await signedEventRequest(eventPayload(), "wrong_signing_secret_123456"), env);
+    expect(forged.status).toBe(403);
+    expect(deploymentFrozen).toHaveBeenCalledTimes(2);
   });
 
   it("binds OAuth callback state to the initiating browser before installing", async () => {

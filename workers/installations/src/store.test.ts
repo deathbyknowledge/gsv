@@ -205,6 +205,40 @@ describe("account directory", () => {
     });
   });
 
+  it("answers frozen for active and provisioning installations while the deployment is frozen, and their own state once thawed", async () => {
+    const installation = async (suffix: string, state: string) => {
+      const reservation = await store().reserveInstallation({
+        principalId: await createVerifiedPrincipal(`frozen_${suffix}`),
+        operationId: `op_frozen_${suffix}`,
+        handle: `frozen-${suffix}`,
+      });
+      await env.INSTALLATIONS_DB.prepare("UPDATE installations SET state = ? WHERE id = ?")
+        .bind(state, reservation.installationId).run();
+      return reservation.installationId;
+    };
+    const active = await installation("active", "active");
+    const provisioning = await installation("provisioning", "provisioning");
+    const restricted = await installation("restricted", "restricted");
+
+    expect(await store().deploymentFrozen()).toBe(false);
+    await store().setDeploymentFrozen(true);
+    await store().setDeploymentFrozen(true);
+    try {
+      expect(await store().deploymentFrozen()).toBe(true);
+      await expect(store().resolveInstallation(active)).resolves.toMatchObject({ found: true, handle: "frozen-active", state: "frozen" });
+      await expect(store().resolveHostname("frozen-active.gsv.space")).resolves.toMatchObject({ found: true, installationId: active, state: "frozen" });
+      await expect(store().resolveInstallation(provisioning)).resolves.toMatchObject({ state: "frozen" });
+      await expect(store().resolveInstallation(restricted)).resolves.toMatchObject({ state: "restricted" });
+      await expect(env.INSTALLATIONS_DB.prepare("SELECT state FROM installations WHERE id = ?").bind(active).first())
+        .resolves.toEqual({ state: "active" });
+    } finally {
+      await store().setDeploymentFrozen(false);
+    }
+    expect(await store().deploymentFrozen()).toBe(false);
+    await expect(store().resolveInstallation(active)).resolves.toMatchObject({ state: "active" });
+    await expect(store().resolveHostname("frozen-provisioning.gsv.space")).resolves.toMatchObject({ state: "provisioning" });
+  });
+
   it("resolves lifecycle state by immutable installation id", async () => {
     const principalId = await createVerifiedPrincipal("lifecycle_id");
     const reservation = await store().reserveInstallation({

@@ -10,7 +10,7 @@ import type {
   PublicTakedown,
   ShipServiceAuthRequest,
 } from "@humansandmachines/gsv/services/pds";
-import type { InstallationState } from "@humansandmachines/gsv/services/directory";
+import type { InstallationDirectoryState } from "@humansandmachines/gsv/services/directory";
 import type { HostedAccount, HostedRepo } from "../host/repo";
 import { followAdmission } from "./admission";
 import type { PdsEnv } from "./env";
@@ -21,7 +21,7 @@ const SHIP_SERVICE_TYPE = "ShipService";
 /** The Kernel signs only Ship-to-Ship calls: one of Ship's methods, to another Ship's service. */
 const SHIP_METHOD_PREFIX = "space.ship.";
 /** A restricted installation keeps its identity, so the Kernel may still give it a DID. */
-const ADDRESSABLE: ReadonlySet<InstallationState> = new Set(["active", "restricted"]);
+const ADDRESSABLE: ReadonlySet<InstallationDirectoryState> = new Set(["active", "restricted"]);
 const NOT_PUBLISHING = "Publishing requires an active installation";
 
 /**
