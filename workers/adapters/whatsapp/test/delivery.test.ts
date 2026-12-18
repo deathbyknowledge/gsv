@@ -48,6 +48,21 @@ async function messages(actorId: string): Promise<GraphMessage[]> {
   return records.filter((record) => record.kind === "message" && record.body.to === actorId);
 }
 
+it("keeps the cause when the delivery ledger can't claim a send", async () => {
+  const { peer, route, message } = await seed("346902111180");
+  await runInDurableObject(peer, async (instance) => {
+    // SAFETY: inject a storage failure at the instance's private ledger boundary.
+    const claim = vi.spyOn(instance["deliveries"], "claim").mockRejectedValueOnce(new Error("storage unavailable"));
+    try {
+      expect(await instance.sendMessage(route.installationId, message)).toMatchObject({
+        ok: false, retryable: true, diagnostics: { exceptionMessage: "storage unavailable" },
+      });
+    } finally {
+      claim.mockRestore();
+    }
+  });
+});
+
 it.each([undefined, 0, 1, 2])("resumes the original paragraph partition after an update (format: %s)", async (formatVersion) => {
   const actorId = `3469021111${formatVersion ?? 9}`;
   const { peer, route, message } = await seed(actorId);

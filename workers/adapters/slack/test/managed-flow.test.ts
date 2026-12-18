@@ -529,6 +529,36 @@ async function sendApproval(
 }
 
 describe("managed Slack clean-instance flow", () => {
+  it("keeps the cause when the delivery ledger can't claim a send", async () => {
+    const teamId = "TLEDGER12";
+    const actorId = "ULEDGER01";
+    const accountId = await workspaceAccountId(teamId);
+    const workspaces = namespaceBinding(env.MANAGED_SLACK_WORKSPACE);
+    const workspace = workspaceBinding(workspaces.get(workspaces.idFromName(managedSlackWorkspaceObjectName(accountId))));
+    using installed = await workspace.install(accountId, {
+      teamId, teamName: "Ledger Test", botUserId: "UBOTLEDG1", botToken: "xoxb-managed-ledger-bot-token",
+      scope: "app_mentions:read,chat:write,chat:write.public,files:read,files:write,im:history,im:write,reactions:write",
+    });
+    const route = { installationId: "installation-ledger", localUid: 1000, generation: "route-ledger", canonicalOrigin: "https://installation-ledger.gsv.test", linkedAt: Date.now() };
+    const peers = namespaceBinding(env.MANAGED_SLACK_PEER);
+    const peer = managedPeerObject(peers.get(peers.idFromName(managedSlackPeerObjectName(accountId, actorId))));
+    await runInDurableObject(peer, async (instance, state) => {
+      await state.storage.put("managed_slack_peer:v1:state", {
+        version: 1, accountId, teamId, teamName: "Ledger Test", botUserId: "UBOTLEDG1", workspaceGeneration: installed.generation,
+        actorId, dmSurfaceId: "DLEDGER01", observedSurfaces: [], activeRoute: route,
+      } satisfies ManagedSlackPeerState);
+      // SAFETY: inject a storage failure at the instance's private ledger boundary.
+      const claim = vi.spyOn(instance["deliveries"], "claim").mockRejectedValueOnce(new Error("storage unavailable"));
+      try {
+        expect(await instance.sendMessage(route.installationId, {
+          deliveryId: "managed-slack-ledger", surface: { kind: "dm", id: "DLEDGER01" }, actorId, routeGeneration: route.generation, text: "Hello",
+        })).toMatchObject({ ok: false, retryable: true, diagnostics: { exceptionMessage: "storage unavailable" } });
+      } finally {
+        claim.mockRestore();
+      }
+    });
+  });
+
   it.each([
     { call: "shell.exec", stage: "admission" },
     { call: "fs.read", stage: "admission" },

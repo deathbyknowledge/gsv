@@ -1,3 +1,4 @@
+import { exceptionDiagnostics } from "../../../../packages/gsv/src/diagnostics.js";
 import { AdapterRetirement, type AdapterDataScope } from "../../shared/src/retirement";
 import { AdapterPeerRetirement } from "../../shared/src/peer-retirement";
 import type { InstallationDeletionRequest } from "../../../../packages/gsv/src/services/lifecycle.js";
@@ -771,8 +772,8 @@ export class ManagedTelegramPeer extends DurableObject<ManagedTelegramPeerEnv> {
         maxBytes: SAFE_MATERIALIZED_MEDIA_TOTAL_BYTES,
         maxPartBytes: SAFE_MATERIALIZED_MEDIA_PART_BYTES,
       });
-    } catch {
-      return { ok: false, error: "Could not read Telegram media body", retryable: true };
+    } catch (error) {
+      return { ok: false, error: "Could not read Telegram media body", retryable: true, diagnostics: exceptionDiagnostics(error) };
     }
 
     let fingerprint: string;
@@ -781,14 +782,14 @@ export class ManagedTelegramPeer extends DurableObject<ManagedTelegramPeerEnv> {
         telegramFingerprintMessage(message, options),
         mediaBytes,
       );
-    } catch {
-      return { ok: false, error: "Could not fingerprint Telegram delivery", retryable: true };
+    } catch (error) {
+      return { ok: false, error: "Could not fingerprint Telegram delivery", retryable: true, diagnostics: exceptionDiagnostics(error) };
     }
     let claim;
     try {
       claim = await this.deliveries.claim(message.deliveryId, fingerprint, owner);
-    } catch {
-      return { ok: false, error: "Telegram delivery ledger unavailable", retryable: true };
+    } catch (error) {
+      return { ok: false, error: "Telegram delivery ledger unavailable", retryable: true, diagnostics: exceptionDiagnostics(error) };
     }
     if (!claim.claimed) return claim.result;
     const legacyGrouping = claim.progress.sent > 0 && (claim.progress.formatVersion ?? 0) === 0;
